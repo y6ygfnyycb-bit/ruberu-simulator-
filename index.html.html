@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ОПГ: Питер 7.0 — держи город</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0f14;color:#d8dce4;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh}
+#app{max-width:980px;margin:0 auto;padding:12px}
+header{background:linear-gradient(135deg,#1a1f2b,#10131a);border:1px solid #2a3140;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+h1{font-size:22px;color:#d4af37;letter-spacing:1px;margin-bottom:8px}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:rgba(255,255,255,.06);border:1px solid #2a3140;border-radius:20px;padding:4px 11px;font-size:12.5px;white-space:nowrap}
+.chip b{color:#d4af37}
+#dayBtn{margin-top:8px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;margin-bottom:10px}
+nav button{background:#161a23;border:1px solid #2a3140;color:#9aa3b2;padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13.5px;white-space:nowrap}
+nav button.act{background:#2a2417;border-color:#d4af37;color:#d4af37;font-weight:bold}
+.tab{display:none}
+.tab.act{display:block}
+.panel{background:rgba(255,255,255,.04);border:1px solid #2a3140;border-radius:12px;padding:14px;margin-bottom:10px}
+.panel h3{color:#d4af37;font-size:16px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1e2430;flex-wrap:wrap}
+.row:last-child{border-bottom:none}
+.row .nm{font-weight:bold}
+.row .sub{font-size:12px;color:#8a93a3}
+.btn{background:#242b3a;color:#d8dce4;border:1px solid #3a4456;border-radius:8px;padding:7px 13px;cursor:pointer;font-size:13px}
+.btn:hover{background:#2e3648}
+.btn-gold{background:#3a2f14;border-color:#d4af37;color:#d4af37}
+.btn-red{background:#3a1414;border-color:#c0392b;color:#e8a09a}
+.btn:disabled{opacity:.4;cursor:default}
+.bar{height:8px;background:#1a1f2b;border-radius:6px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;border-radius:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+#logBox{max-height:180px;overflow-y:auto;font-size:12.5px}
+#logBox div{padding:4px 0;border-bottom:1px dashed #1e2430;color:#9aa3b2}
+.overlay{position:fixed;inset:0;background:rgba(5,6,10,.85);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+.hidden{display:none!important}
+.modal{background:#141822;border:1px solid #3a4456;border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;padding:20px}
+.modal h2{color:#d4af37;margin-bottom:12px;font-size:19px}
+.modal p{margin:8px 0;line-height:1.5;font-size:14px}
+.choice{display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px;background:#1b2130;border:1px solid #3a4456;color:#d8dce4;border-radius:10px;cursor:pointer;font-size:14px}
+.choice:hover{border-color:#d4af37}
+#mapWrap{position:relative;border:1px solid #2a3140;border-radius:12px;overflow:hidden;background:#0b0e13;height:430px}
+#mapCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#mapHint{position:absolute;top:8px;left:10px;font-size:11.5px;color:#8a93a3;background:rgba(10,12,18,.7);padding:4px 8px;border-radius:8px;pointer-events:none}
+#mapBtns{position:absolute;top:8px;right:10px;display:flex;gap:6px}
+#mapBtns button{background:rgba(30,36,48,.9);border:1px solid #3a4456;color:#d4af37;border-radius:8px;width:34px;height:30px;cursor:pointer;font-size:16px}
+#dpanel{margin-top:8px}
+#fightOv{background:#0a0c11;flex-direction:column}
+#fightHud{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
+.fbar{flex:1}
+.fbar .nm{font-size:13px;color:#d4af37;margin-bottom:4px;display:flex;justify-content:space-between}
+#fightWrap{position:relative;max-width:760px;width:100%}
+#fightCanvas{width:100%;display:block;border:1px solid #2a3140;border-radius:12px}
+#fmsg{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:26px;font-weight:bold;color:#d4af37;text-shadow:0 2px 12px #000;pointer-events:none}
+#fmsgS{position:absolute;top:52%;left:0;right:0;text-align:center;font-size:15px;color:#e8e8e8;text-shadow:0 2px 8px #000;pointer-events:none}
+#fctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px}
+#fctl button{background:#242b3a;border:1px solid #3a4456;color:#d8dce4;border-radius:9px;padding:11px 16px;font-size:14px;cursor:pointer}
+#fctl button:active{background:#3a4456}
+.small{font-size:12px;color:#8a93a3}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1e2635;border:1px solid #d4af37;color:#eee;padding:10px 18px;border-radius:10px;z-index:99;font-size:13.5px;max-width:90%}
+.toast.err{border-color:#c0392b}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>ОПГ: ПИТЕР — ДЕРЖИ ГОРОД</h1>
+<div id="chips"></div>
+<button class="btn btn-gold" id="dayBtn" onclick="nextDay()">Следующий день</button>
+</header>
+<nav id="nav"></nav>
+<main>
+<section id="tab-profile" class="tab act"></section>
+<section id="tab-crew" class="tab"></section>
+<section id="tab-crime" class="tab"></section>
+<section id="tab-guns" class="tab"></section>
+<section id="tab-garage" class="tab"></section>
+<section id="tab-biz" class="tab"></section>
+<section id="tab-map" class="tab">
+<div id="mapWrap">
+<canvas id="mapCanvas"></canvas>
+<div id="mapHint">Тяни — двигать. Колесо/кнопки — зум. Кликни район или звезду-ориентир</div>
+<div id="mapBtns"><button onclick="mapZoom(1.2)">+</button><button onclick="mapZoom(0.83)">-</button></div>
+</div>
+<div id="dpanel"></div>
+</section>
+<section id="tab-casino" class="tab"></section>
+<section id="tab-city" class="tab"></section>
+<section id="tab-story" class="tab"></section>
+<section id="tab-set" class="tab"></section>
+</main>
+</div>
+<div id="modal" class="overlay hidden"><div class="modal" id="modalBody"></div></div>
+<div id="fightOv" class="overlay hidden">
+<div id="fightHud">
+<div class="fbar"><div class="nm"><span id="fpn">Ты</span><span id="fphp"></span></div><div class="bar"><i id="fphb" style="background:#3f9d4f"></i></div></div>
+<div class="fbar"><div class="nm"><span id="fen"></span><span id="fehp"></span></div><div class="bar"><i id="fehb" style="background:#c0392b"></i></div></div>
+</div>
+<div id="fightWrap"><canvas id="fightCanvas" width="740" height="420"></canvas><div id="fmsg"></div><div id="fmsgS"></div></div>
+<div id="fctl">
+<button onclick="fAct('punch')">Удар (A)</button>
+<button onclick="fAct('kick')">Нога (D)</button>
+<button onclick="fAct('block')">Блок (S)</button>
+<button onclick="fAct('uppercut')">Апперкот (Q)</button>
+<button onclick="fAct('dbl')">Двойка (F)</button>
+<button onclick="fAct('triple')">Серия (J)</button>
+<button onclick="fAct('flee')">Уйти (W)</button>
+</div>
+</div>
+<script>
+
+"use strict";
+// ---------- ДАННЫЕ ----------
+var RANKS=['Шестёрка','Братан','Бригадир','Смотрящий','Авторитет','Пахан','Вор в законе'];
+var WEAPONS=[
+ {n:'Кастет',d:3,p:800},{n:'Финка',d:5,p:2000},{n:'Обрез',d:7,p:4000},
+ {n:'ПМ',d:8,p:9000,gun:1},{n:'Помповое ружьё',d:12,p:16000,gun:1},
+ {n:'Сайга-12',d:17,p:30000,gun:1},{n:'АК-74',d:20,p:55000,gun:1}];
+var ARMORS=[
+ {n:'Кожанка с цепями',a:15,p:5000},{n:'Кираса',a:30,p:15000},{n:'Защита «ЗИЛ»',a:45,p:35000}];
+var CARS=[
+ {n:'Шестёрка',p:6000,inc:200,up:50,cls:1,rep:3},
+ {n:'Девятка',p:11000,inc:280,up:70,cls:1,rep:4},
+ {n:'Бумер (BMW E30)',p:16000,inc:380,up:90,cls:2,rep:6},
+ {n:'Волга 3110',p:18000,inc:420,up:95,cls:2,rep:6},
+ {n:'Фура',p:22000,inc:500,up:110,cls:2,rep:5},
+ {n:'BMW E34 «Конь»',p:35000,inc:700,up:160,cls:3,rep:9},
+ {n:'Audi 100 «Сигара»',p:48000,inc:900,up:200,cls:3,rep:11},
+ {n:'Mercedes W124',p:90000,inc:1400,up:300,cls:3,rep:14},
+ {n:'Соболь бронированный',p:65000,inc:1000,up:260,cls:4,rep:12,heavy:1},
+ {n:'Гелендваген',p:140000,inc:2000,up:420,cls:4,rep:20,heavy:1}];
+var CRIMES=[
+ {n:'Подкат у вокзала',lo:300,hi:700,crew:0,gun:0,car:0,loot:1},
+ {n:'Ларёк у Нарвской',lo:1200,hi:2500,crew:1,gun:0,car:0,loot:1},
+ {n:'Инкассация',lo:8000,hi:14000,crew:2,gun:8,car:2,loot:2,risky:1},
+ {n:'Банк на Невском',lo:20000,hi:35000,crew:3,gun:17,car:8,loot:3,risky:1}];
+var BUSINESSES=[
+ {n:'Ларёк у Сенной',p:8000,inc:300},{n:'Шиномонтаж',p:18000,inc:650},
+ {n:'Мойка машин',p:25000,inc:900},{n:'Игровой зал',p:40000,inc:1500},
+ {n:'Бар «Питёрский»',p:60000,inc:2300},{n:'Автосервис',p:100000,inc:3800}];
+var DISTRICTS=[
+ {id:'adm',n:'Адмиралтейский',x:430,y:330,elder:'Рустам',es:14},
+ {id:'vas',n:'Васильевский',x:330,y:300,elder:'Лёха Гладкий',es:12},
+ {id:'cen',n:'Центральный',x:500,y:270,elder:'Жора Скат',es:20},
+ {id:'pet',n:'Петроградский',x:470,y:190,elder:'Витёк Держава',es:16},
+ {id:'mos',n:'Московский',x:430,y:450,elder:'Саня Гвоздь',es:13},
+ {id:'fru',n:'Фрунзенский',x:620,y:420,elder:'Кольцо',es:15},
+ {id:'nev',n:'Невский',x:700,y:330,elder:'Тимур',es:17},
+ {id:'pri',n:'Приморский',x:280,y:150,elder:'Севый Бокс',es:18}];
+var CLANS=[
+ {id:'mal',n:'Малышевские',str:30,war:1},{id:'tam',n:'Тамбовские',str:38,war:1},{id:'kaz',n:'Казанские',str:26,war:1}];
+var LOOT=[
+ {n:'Телефоны',v:900},{n:'Видеомагнитофон',v:1500},{n:'Меха',v:3000},{n:'Баул валюты',v:8000}];
+var MARKET=[
+ {n:'Золотой ПМ',d:10,p:60000,typ:'gun'},
+ {n:'Шлем «Сфера»',a:55,p:50000,typ:'armor'},
+ {n:'Часы-хронометр',p:25000,typ:'watch'},
+ {n:'Лисья шуба',p:18000,typ:'fur'}];
+var STAFF=[
+ {n:'Информатор',p:15000,k:'informer',desc:'Шепчет завтрашнее событие'},
+ {n:'Личный водитель',p:20000,k:'driver',desc:'+10% к шансу дела'},
+ {n:'Телохранитель',p:30000,k:'bodyguard',desc:'Принимает треть урона'},
+ {n:'Бухгалтер',p:25000,k:'accountant',desc:'-20% зарплат и содержания'},
+ {n:'Фарцовщик в штате',p:12000,k:'farcov',desc:'До 600 в день спекуляцией'},
+ {n:'Рекс-пёс',p:8000,k:'dog',desc:'Прогоняет разведку кланов'},
+ {n:'Коррумпированный прокурор',p:40000,k:'prok',desc:'Тушит дела, но жадничает'}];
+var CONSUM=[
+ {n:'Балаклава',p:500,k:'balaklava',desc:'На деле розыск вдвое меньше'},
+ {n:'Отмычки',p:700,k:'otmychki',desc:'+4% к шансу дела (за штуку, макс 5)'},
+ {n:'Фомка',p:500,k:'fomka',desc:'+2% к шансу дела (за штуку, макс 5)'}];
+var ACH=[
+ {id:'first',n:'Первые деньги',desc:'Заработать 5000',r:10},{id:'rich',n:'Миллионер',desc:'1 000 000 в общаке',r:50},
+ {id:'polgor',n:'Полгорода',desc:'4 района под тобой',r:40},{id:'vseg',n:'Весь город',desc:'Все 8 районов',r:100},
+ {id:'rex',n:'Хозяин Рекса',desc:'Купить пса',r:10},{id:'gun',n:'Вооружён',desc:'Купить ствол',r:10},
+ {id:'car',n:'Колёса',desc:'Купить тачку',r:10},{id:'biz',n:'Делец',desc:'Купить бизнес',r:15},
+ {id:'shoot',n:'Стрелок',desc:'Стрельба 5',r:15},{id:'val',n:'Валютчик',desc:'Провернуть 10 000 на долларе',r:20},
+ {id:'jack',n:'Джекпот',desc:'Сорвать джекпот лотереи',r:60},{id:'story',n:'Сюжетник',desc:'Пройти кампанию',r:50},
+ {id:'boss',n:'Корона',desc:'Победить Кабана',r:100},{id:'dacha',n:'Дача в Репино',desc:'Купить дачу за миллион',r:80},
+ {id:'chizh',n:'Чижик-Пыжик',desc:'Бросить монетку',r:7},{id:'five',n:'Пять боёв',desc:'Выиграть 5 боёв',r:20}];
+
+// ---------- СОСТОЯНИЕ ----------
+function blankDistricts(){var o={};for(var i=0;i<DISTRICTS.length;i++){o[DISTRICTS[i].id]={own:false,loy:50,build:1,collect:false};}return o;}
+function blankClans(){var o={};for(var i=0;i<CLANS.length;i++){o[CLANS[i].id]={peace:false,anger:0};}return o;}
+var S={
+ day:1,money:500,bank:0,loan:0,rep:0,exp:0,hp:100,maxHp:100,wanted:0,
+ img:'—',weather:'Ясно',season:'Зима',
+ weapons:[],armors:[],cars:[],crew:[],biz:[],watch:false,fur:false,
+ stash:false,dacha:false,usd:90,usdHold:0,valProfit:0,
+ dis:blankDistricts(),clans:blankClans(),
+ ip:false,staff:{},consum:{balaklava:0,otmychki:0,fomka:0},
+ gym:{str:0,agi:0,sta:0},shoot:0,skills:{uppercut:false,dbl:false,triple:false},
+ gymUsed:false,banyaUsed:false,taxiUsed:false,gluharUsed:false,
+ camp:{ch:0,rep:0,nar:0,del:0,zhest:0,boss:false,done:false},
+ ach:{},eggs:{pigeon:0,chizh:false,light:false,bell:false},
+ wins:0,sound:true,log:[],rumor:''};
+
+// ---------- ХЕЛПЕРЫ ----------
+function el(id){return document.getElementById(id);}
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function chance(p){return Math.random()*100<p;}
+function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function rank(){var i=Math.min(RANKS.length-1,Math.floor(S.exp/80));return RANKS[i];}
+function lvl(){return 1+Math.floor(S.exp/50);}
+function title(){
+ var t=[];
+ if(countOwn()>=4)t.push('Гроза районов');if(S.money>=1000000)t.push('Миллионер');
+ if(countOwn()>=8)t.push('Весь город');if(S.wins>=5)t.push('Боец');
+ if(S.dacha)t.push('Хозяин Репино');return t.length?t.join(', '):'Новый в городе';}
+function countOwn(){var c=0;for(var k in S.dis)if(S.dis[k].own)c++;return c;}
+function bestGunDmg(){var d=0;for(var i=0;i<S.weapons.length;i++)d=Math.max(d,S.weapons[i].d);return d;}
+function hasHeavyCar(){for(var i=0;i<S.cars.length;i++)if(S.cars[i].heavy)return true;return false;}
+function bestCarClass(){var c=0;for(var i=0;i<S.cars.length;i++)c=Math.max(c,S.cars[i].cls);return c;}
+function hasGun(){return bestGunDmg()>=8;}
+function bestArmor(){var a=0;for(var i=0;i<S.armors.length;i++)a=Math.max(a,S.armors[i].a);return a;}
+function wearMul(){var w=1;if(S.watch)w+=0.05;return w;}
+function crewSal(){var s=0;for(var i=0;i<S.crew.length;i++)s+=150;s+=0;if(S.staff.driver)s+=200;if(S.staff.bodyguard)s+=300;if(S.staff.accountant)s+=150;if(S.staff.farcov)s+=100;return S.staff.accountant?Math.round(s*0.8):s;}
+function carUp(){var u=0;for(var i=0;i<S.cars.length;i++)u+=S.cars[i].up;return S.staff.accountant?Math.round(u*0.8):u;}
+function bizInc(){var t=0;for(var i=0;i<S.biz.length;i++)t+=S.biz[i].inc;if(S.weather==='Гроза')t=Math.round(t*0.5);if(S.season==='Зима')t=Math.round(t*0.8);return t;}
+function tribute(){var t=0;for(var k in S.dis)if(S.dis[k].own){t+=Math.round(400*S.dis[k].build*(0.4+S.dis[k].loy/100));}return t;}
+function log(m){S.log.unshift(m);if(S.log.length>40)S.log.pop();saveGame();}
+
+// ---------- СОХРАНЕНИЕ ----------
+function saveGame(){try{localStorage.setItem('opg7',JSON.stringify(S));}catch(e){}}
+function loadGame(){try{var d=localStorage.getItem('opg7');if(d){var o=JSON.parse(d);var base=JSON.parse(JSON.stringify(S));for(var k in base)if(!(k in o))o[k]=base[k];S=o;return true;}}catch(e){}return false;}
+function exportSave(){openModal('<h2>Код сохранения</h2><p style="word-break:break-all;font-size:12px" id="savCode">'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))+'</p><button class="btn" onclick="closeModal()">Закрыть</button>');}
+function importSave(){openModal('<h2>Вставь код сохранения</h2><textarea id="impBox" style="width:100%;height:110px;background:#0d1018;color:#d8dce4;border:1px solid #3a4456;border-radius:8px;padding:8px"></textarea><br><br><button class="btn btn-gold" onclick="doImport()">Загрузить</button> <button class="btn" onclick="closeModal()">Отмена</button>');}
+function doImport(){try{var o=JSON.parse(decodeURIComponent(escape(atob(el('impBox').value.trim()))));S=o;closeModal();renderAll();toast('Сохранение загружено');}catch(e){toast('Битый код','err');}}
+
+// ---------- ТОСТ И МОДАЛКА ----------
+function toast(m,cls){var d=document.createElement('div');d.className='toast'+(cls?' '+cls:'');d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove();},3200);}
+function openModal(h){el('modalBody').innerHTML=h;el('modal').classList.remove('hidden');}
+function closeModal(){el('modal').classList.add('hidden');}
+
+// ---------- ЗВУК ----------
+var actx=null;
+function snd(f,d,t){if(!S.sound)return;try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type=t||'square';g.gain.value=0.04;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(d||0.1));}catch(e){}}
+
+// ---------- ЧИПЫ И НАВИГАЦИЯ ----------
+var TABS=[['profile','Профиль'],['crew','Бригада'],['crime','Дела'],['guns','Стволы'],['garage','Гараж'],['biz','Бизнес'],['map','Карта'],['casino','Казино'],['city','Город'],['story','Сюжет'],['set','Настройки']];
+function buildNav(){var h='';for(var i=0;i<TABS.length;i++)h+='<button data-t="'+TABS[i][0]+'" onclick="showTab(\''+TABS[i][0]+'\')">'+(i<10?(i+1)+' ':'')+TABS[i][1]+'</button>';el('nav').innerHTML=h;}
+function showTab(id){
+ var nav=el('nav').children;
+ for(var i=0;i<nav.length;i++)nav[i].classList.toggle('act',nav[i].getAttribute('data-t')===id);
+ var ts=document.querySelectorAll('.tab');
+ for(var j=0;j<ts.length;j++)ts[j].classList.remove('act');
+ el('tab-'+id).classList.add('act');
+ if(id==='map'){setTimeout(drawMap,30);}
+}
+function chips(){
+ el('chips').innerHTML=
+ '<span class="chip">День <b>'+S.day+'</b></span>'+
+ '<span class="chip">Общак <b>'+fmt(S.money)+' руб</b></span>'+
+ '<span class="chip">Авторитет <b>'+S.rep+'</b></span>'+
+ '<span class="chip">'+rank()+' <b>ур.'+lvl()+'</b></span>'+
+ '<span class="chip">Здоровье <b>'+S.hp+'/'+S.maxHp+'</b></span>'+
+ '<span class="chip">Розыск <b>'+S.wanted+'%</b></span>'+
+ '<span class="chip">Имидж <b>'+S.img+'</b></span>'+
+ '<span class="chip">'+S.weather+', '+S.season+'</span>'+
+ '<span class="chip">$ <b>'+S.usd.toFixed(1)+'</b></span>'+
+ '<span class="chip">'+title()+'</span>';
+}
+
+// ---------- ПРОФИЛЬ ----------
+function renderProfile(){
+ var h='<div class="grid2"><div class="panel"><h3>Ты</h3>';
+ h+='<p><b>'+rank()+'</b>, уровень '+lvl()+' | Опыт: '+S.exp+' (до следующего '+(50-S.exp%50)+')</p>';
+ h+='<p>Здоровье: '+S.hp+'/'+S.maxHp+' | Сила '+S.gym.str+', ловкость '+S.gym.agi+', выносливость '+S.gym.sta+'</p>';
+ h+='<p>Стрельба: '+S.shoot+'/10 | Бои выиграно: '+S.wins+'</p>';
+ h+='<div class="bar"><i style="width:'+(S.hp/S.maxHp*100)+'%;background:#3f9d4f"></i></div>';
+ h+='<div class="bar"><i style="width:'+Math.min(100,S.wanted)+'%;background:#c0392b"></i></div>';
+ h+='<p class="small">Розыск: '+S.wanted+'% (при 100 — Кресты)</p>';
+ h+='<p class="small">Депозит: '+fmt(S.bank)+' руб | Кредит: '+fmt(S.loan)+' руб</p>';
+ h+='<p class="small">Доллары: '+S.usdHold.toFixed(1)+' шт по '+S.usd.toFixed(1)+'</p>';
+ h+='<p class="small">Титул: '+title()+'</p></div>';
+ h+='<div class="panel"><h3>Достижения</h3><div id="logBox">';
+ for(var i=0;i<ACH.length;i++){var g=S.ach[ACH[i].id];
+  h+='<div>'+(g?'✅':'⬜')+' <b>'+ACH[i].n+'</b> — '+ACH[i].desc+' (+'+ACH[i].r+')</div>';}
+ h+='</div></div></div>';
+ h+='<div class="panel"><h3>Журнал бригады</h3><div id="logBox">';
+ for(var j=0;j<S.log.length;j++)h+='<div>'+S.log[j]+'</div>';
+ h+='</div><button class="btn" onclick="doTaxi()">Такси (+100..300)'+(S.taxiUsed?' — уже':'')+'</button> ';
+ h+='<button class="btn" onclick="doGluhar()">Глухарь (розыск -10)'+(S.gluharUsed?' — уже':'')+'</button> ';
+ h+='<button class="btn btn-gold" onclick="nextDay()">Спать — следующий день</button></div>';
+ el('tab-profile').innerHTML=h;
+}
+
+// ---------- БРИГАДА ----------
+var NAMES=['Толя','Серёга','Витёк','Дима','Женя','Костя','Лёха','Марат','Гриша','Слава'];
+function crewName(){var n=NAMES[rnd(0,NAMES.length-1)]+' '+['Хмыль','Башка','Гвоздь','Шкет','Сопля','Копчёный','Мотя','Штырь'][rnd(0,7)];return n;}
+function renderCrew(){
+ var h='<div class="panel"><h3>Бригада ('+S.crew.length+'/6)</h3>';
+ if(!S.crew.length)h+='<p class="small">Пока ты один. Пацаны не бесплатны: 150 руб в день каждому.</p>';
+ for(var i=0;i<S.crew.length;i++){var c=S.crew[i];
+  h+='<div class="row"><div><span class="nm">'+c.n+'</span><div class="sub">'+c.prof+', сила '+c.str+(c.vet?' ⭐ветеран':'')+(c.wound?' 🩹ранен ('+c.wound+' дн.)':'')+'</div></div>';
+  h+='<div><button class="btn btn-red" onclick="fireCrew('+i+')">В окошко</button></div></div>';}
+ h+='<button class="btn btn-gold" onclick="hireCrew()">Взять пацана (3000)</button> ';
+ h+='<button class="btn" onclick="trainCrew()">Тренировка (2000)</button></div>';
+ h+='<div class="panel"><h3>Штаб-квартира</h3>';
+ h+='<div class="row"><div><span class="nm">Тайник в Гутуевском</span><div class="sub">Деньги не конфискуют при аресте</div></div><button class="btn" onclick="buyStash()">12000</button></div>';
+ h+='<div class="row"><div><span class="nm">Качалка «Батя»</span><div class="sub">Один подход в день: +1 к навыку</div></div><div>';
+ if(S.gymUsed)h+='<span class="sub">Сегодня занимался</span></div></div>';
+ else h+='<button class="btn" onclick="doGym()">Качаться</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Тир «Точка»</span><div class="sub">+1 к стрельбе (макс 10), урон со стволом</div></div><div>';
+ if(S.shoot>=10)h+='<span class="sub">Мастер</span></div></div>';
+ else h+='<button class="btn" onclick="doShoot()">Стрелять (400)</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Тренер Мурка</span><div class="sub">Учит приёмам: апперкот (Q), двойка (F), серия (J)</div></div><div>';
+ h+=(!S.skills.uppercut?'<button class="btn" onclick="learnSkill(\'uppercut\')">Апперкот (1000)</button> ':'');
+ h+=(!S.skills.dbl?'<button class="btn" onclick="learnSkill(\'dbl\')">Двойка (1500)</button> ':'');
+ h+=(!S.skills.triple?'<button class="btn" onclick="learnSkill(\'triple\')">Серия (2500)</button>':'');
+ if(S.skills.uppercut&&S.skills.dbl&&S.skills.triple)h+='<span class="sub">Всё выучено</span>';
+ h+='</div></div></div>';
+ h+='<div class="panel"><h3>Штат и помощники</h3>';
+ for(var k=0;k<STAFF.length;k++){var st=STAFF[k];
+  h+='<div class="row"><div><span class="nm">'+st.n+'</span><div class="sub">'+st.desc+'</div></div><div>';
+  if(S.staff[st.k])h+='<span class="sub">В штате</span>';else h+='<button class="btn" onclick="buyStaff(\''+st.k+'\')">'+fmt(st.p)+'</button>';
+  h+='</div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Баня и ринг</h3>';
+ h+='<div class="row"><div><span class="nm">Баня «В Озерках»</span><div class="sub">+25 здоровья, раз в день</div></div><div>';
+ h+=(S.banyaUsed?'<span class="sub">Сегодня парился</span>':'<button class="btn" onclick="doBanya()">300</button>');h+='</div></div>';
+ h+='<div class="row"><div><span class="nm">Подпольный ринг на Обводном</span><div class="sub">Вход 500. Ставка на себя: приз x2, криминал чистый</div></div><button class="btn btn-gold" onclick="rinkFight()">Выйти на ринг</button></div></div>';
+ h+='<div class="panel"><h3>Штаб кланов</h3>';
+ for(var q=0;q<CLANS.length;q++){var cl=CLANS[q],cs=S.clans[cl.id];
+  h+='<div class="row"><div><span class="nm">'+cl.n+'</span><div class="sub">Сила '+cl.str+(cl.peace?' — мир':' — война')+'</div></div><div>';
+  if(cs.peace)h+='<button class="btn btn-red" onclick="breakPeace(\''+cl.id+'\')">Разорвать мир</button>';
+  else h+='<button class="btn" onclick="buyPeace(\''+cl.id+'\')">Мир (10000)</button>';
+  h+='</div></div>';}
+ h+='</div>';
+ el('tab-crew').innerHTML=h;
+}
+
+
+// ---------- ДЕЛА ----------
+function crimeChance(c){
+ var ch=40+S.gym.agi*2+S.shoot*3+S.crew.length*3;
+ var bestGun=bestGunDmg();
+ if(c.gun>0)ch+=Math.min(15,bestGun);
+ ch+=Math.min(20,S.consum.otmychki*4+S.consum.fomka*2);
+ ch+=S.staff.driver?10:0;
+ ch+=hasHeavyCar()?8:0;
+ ch-=S.wanted*0.5;
+ if(S.weather==='Гололёд'||S.weather==='Снег')ch-=8;
+ return Math.max(5,Math.min(95,ch));
+}
+function doCrime(i){
+ var c=CRIMES[i];
+ if(S.crew.length<c.crew){toast('Нужно пацанов: '+c.crew,'err');return;}
+ if(c.gun>0&&bestGunDmg()<c.gun){toast('Нужен ствол помощнее','err');return;}
+ if(c.car>0&&bestCarClass()<c.car){toast('Нужна тачка покрепче','err');return;}
+ var ch=crimeChance(c);
+ if(chance(ch)){
+  var cash=rnd(c.lo,c.hi);cash=Math.round(cash*wearMul());
+  S.money+=cash;var loot=null;
+  if(c.loot&&chance(60)){loot=LOOT[rnd(0,c.loot-1)];S.lastLoot=(S.lastLoot||[]);S.lastLoot.push(loot.n);}
+  var w=rnd(8,20);if(S.consum.balaklava>0){w=Math.round(w/2);S.consum.balaklava--;}
+  S.wanted=Math.min(100,S.wanted+w);S.exp+=8;S.rep+=3;
+  log('День '+S.day+': «'+c.n+'» — куш '+fmt(cash)+' руб'+(loot?', трофей: '+loot.n:''));
+  toast('Куш: '+fmt(cash)+' руб'+(loot?' + '+loot.n:''));
+  snd(660,0.15);checkAch();nextDaySoft();
+ }else{
+  log('День '+S.day+': «'+c.n+'» — сорвалось!');
+  if(c.risky&&chance(65)){
+   toast('Охрана наехала — драка!','err');
+   startFight({title:'Охрана',prof:'kachok',hp:60+S.wanted,str:12+S.wanted*0.3,
+    onWin:function(){var half=Math.round(rnd(c.lo,c.hi)/2);S.money+=half;S.rep+=5;S.wanted=Math.min(100,S.wanted+10);
+     log('Отбил охрану и забрал '+fmt(half)+' руб');closeFight();renderAll();},
+    onLose:function(){var loss=Math.round(S.money*0.6);S.money-=loss;S.wanted=Math.min(100,S.wanted+15);S.hp=Math.max(5,S.hp-30);
+     log('Охрана отжала '+fmt(loss)+' руб');closeFight();renderAll();}});
+   return;
+  }
+  S.wanted=Math.min(100,S.wanted+6);S.exp+=2;
+  toast('Ничего не вышло','err');
+ }
+ renderAll();
+}
+function renderCrime(){
+ var h='<div class="panel"><h3>Тёплые дела</h3><p class="small">Ловкость, отмычки, фомка и пацаны повышают шанс. Розыск снижает.</p>';
+ for(var i=0;i<CRIMES.length;i++){var c=CRIMES[i];
+  var ok=S.crew.length>=c.crew&&bestGunDmg()>=c.gun&&bestCarClass()>=c.car;
+  h+='<div class="row"><div><span class="nm">'+c.n+'</span><div class="sub">Куш '+fmt(c.lo)+'–'+fmt(c.hi)+' руб | пацаны: '+c.crew+
+   (c.gun?', ствол: '+c.gun+'+':'')+(c.car?', тачка: класс '+c.car+'+':'')+'</div>';
+  h+='<div class="bar"><i style="width:'+crimeChance(c).toFixed(0)+'%;background:#d4af37"></i></div>';
+  h+='<span class="small">Шанс: '+crimeChance(c).toFixed(0)+'%</span></div>';
+  h+='<div><button class="btn '+(ok?'btn-gold':'')+'" '+(ok?'':'disabled')+' onclick="doCrime('+i+')">Погнали</button></div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Сброс краденого</h3>';
+ if(S.lastLoot&&S.lastLoot.length){
+  var tot=0;for(var q=0;q<S.lastLoot.length;q++)tot+=Math.round(LOOT[q].v*(1+S.rep/200));
+  for(var w=0;w<S.lastLoot.length;w++){var l=S.lastLoot[w];
+   h+='<div class="row"><div><span class="nm">'+l+'</span></div><div><button class="btn" onclick="sellLoot('+w+')">Продать</button></div></div>';}
+ }else h+='<p class="small">Лута нет. Обчищай точки — скупщик даст цену с наценкой за авторитет.</p>';
+ h+='</div>';
+ h+='<div class="panel"><h3>Легальный доход</h3>';
+ h+='<div class="row"><div><span class="nm">Такси-подработка</span><div class="sub">+100..300 руб, раз в день</div></div><div>'+(S.taxiUsed?'<span class="sub">Уже работал</span>':'<button class="btn" onclick="doTaxi()">Крутить баранку</button>')+'</div></div>';
+ h+='<div class="row"><div><span class="nm">Смотреть за ментами («глухарь»)</span><div class="sub">Розыск -10, раз в день</div></div><div>'+(S.gluharUsed?'<span class="sub">Уже следил</span>':'<button class="btn" onclick="doGluhar()">На дежурство</button>')+'</div></div>';
+ h+='</div>';
+ el('tab-crime').innerHTML=h;
+}
+function sellLoot(i){
+ var name=S.lastLoot[i];var v=0;
+ for(var q=0;q<LOOT.length;q++)if(LOOT[q].n===name){v=LOOT[q].v;break;}
+ v=Math.round(v*(1+S.rep/200));S.money+=v;S.lastLoot.splice(i,1);S.exp+=4;
+ log('Скупщик принял «'+name+'» за '+fmt(v)+' руб');toast('+'+fmt(v)+' руб');renderAll();
+}
+// ---------- СТВОЛЫ ----------
+function renderGuns(){
+ var h='<div class="panel"><h3>Оружейник на Лиговском</h3>';
+ for(var i=0;i<WEAPONS.length;i++){var w=WEAPONS[i];var owned=S.weapons.some(function(x){return x.n===w.n;});
+  h+='<div class="row"><div><span class="nm">'+w.n+'</span><div class="sub">Урон +'+w.d+'</div></div><div>'+(owned?'<span class="sub">Есть</span>':'<button class="btn" onclick="buyGun('+i+')">'+fmt(w.p)+'</button>')+'</div></div>';}
+ h+='<p class="small">В бою идёт лучший твой ствол. С «финки» и ниже — ментов на деле бывает меньше.</p></div>';
+ h+='<div class="panel"><h3>Броня</h3>';
+ for(var j=0;j<ARMORS.length;j++){var a=ARMORS[j];var own=S.armors.some(function(x){return x.n===a.n;});
+  h+='<div class="row"><div><span class="nm">'+a.n+'</span><div class="sub">Гасит '+a.a+'% урона</div></div><div>'+(own?'<span class="sub">Есть</span>':'<button class="btn" onclick="buyArmor('+j+')">'+fmt(a.p)+'</button>')+'</div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Расходники</h3>';
+ for(var k=0;k<CONSUM.length;k++){var c=CONSUM[k];
+  h+='<div class="row"><div><span class="nm">'+c.n+' ('+S.consum[c.k]+')</span><div class="sub">'+c.desc+'</div></div><div><button class="btn" onclick="buyCons(\''+c.k+'\')">'+fmt(c.p)+'</button></div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Чёрный рынок</h3>';
+ for(var m=0;m<MARKET.length;m++){var it=MARKET[m];var own2=false;
+  if(it.typ==='gun')own2=S.weapons.some(function(x){return x.n===it.n;});
+  if(it.typ==='armor')own2=S.armors.some(function(x){return x.n===it.n;});
+  if(it.typ==='watch')own2=S.watch;if(it.typ==='fur')own2=S.fur;
+  h+='<div class="row"><div><span class="nm">'+it.n+'</span><div class="sub">'+(it.d?'урон +'+it.d:(it.a?'гасит '+it.a+'%':'+kush +5% / +15 авторитета'))+'</div></div><div>'+(own2?'<span class="sub">Есть</span>':'<button class="btn btn-gold" onclick="buyMarket('+m+')">'+fmt(it.p)+'</button>')+'</div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Сберкасса и доллар</h3>';
+ h+='<div class="row"><div><span class="nm">Вклад</span><div class="sub">1,5% в день, сейчас: '+fmt(S.bank)+' руб</div></div><div>';
+ h+='<button class="btn" onclick="bankOps()">Операции</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Валютная лавка</span><div class="sub">Курс: '+S.usd.toFixed(1)+' руб/долл. У тебя: '+S.usdHold.toFixed(1)+'$</div></div><div><button class="btn" onclick="usdOps()">Торговать</button></div></div>';
+ h+='</div>';
+ el('tab-guns').innerHTML=h;
+}
+function buyGun(i){var w=WEAPONS[i];if(S.money<w.p){toast('Не хватает','err');return;}S.money-=w.p;S.weapons.push({n:w.n,d:w.d});S.rep+=2;log('Купил '+w.n);checkAch();renderAll();}
+function buyArmor(i){var a=ARMORS[i];if(S.money<a.p){toast('Не хватает','err');return;}S.money-=a.p;S.armors.push({n:a.n,a:a.a});renderAll();}
+function buyCons(k){for(var i=0;i<CONSUM.length;i++){var c=CONSUM[i];if(c.k===k){if(S.money<c.p){toast('Не хватает','err');return;}S.money-=c.p;S.consum[k]=Math.min(k==='balaklava'?9:5,S.consum[k]+1);break;}}renderAll();}
+function buyMarket(i){var it=MARKET[i];if(S.money<it.p){toast('Не хватает','err');return;}S.money-=it.p;
+ if(it.typ==='gun'){S.weapons.push({n:it.n,d:it.d});log('С рук купил '+it.n);}
+ if(it.typ==='armor'){S.armors.push({n:it.n,a:it.a});}
+ if(it.typ==='watch'){S.watch=true;S.rep+=10;}
+ if(it.typ==='fur'){S.fur=true;S.rep+=15;}
+ renderAll();}
+function bankOps(){openModal('<h2>Сберкасса</h2><p>Вклад: '+fmt(S.bank)+' руб. Кредит: '+fmt(S.loan)+' руб (3% в день). Если долг перевалит за 60 000 — придут вышибалы.</p>'+
+ '<button class="choice" onclick="bankIn()">Внести все наличные</button><button class="choice" onclick="bankOut()">Снять всё</button><button class="choice" onclick="bankLoan()">Занять 10 000</button><button class="choice" onclick="bankPay()">Погасить долг (10 000)</button><button class="btn" onclick="closeModal()">Закрыть</button>');}
+function bankIn(){S.bank+=S.money;S.money=0;closeModal();renderAll();}
+function bankOut(){S.money+=S.bank;S.bank=0;closeModal();renderAll();}
+function bankLoan(){S.loan+=10000;S.money+=10000;closeModal();renderAll();}
+function bankPay(){if(S.money<10000){toast('Нет денег','err');return;}S.money-=10000;S.loan=Math.max(0,S.loan-10000);closeModal();renderAll();}
+function usdOps(){openModal('<h2>Валютная лавка</h2><p>Курс: '+S.usd.toFixed(1)+' руб/долл. У тебя: '+S.usdHold.toFixed(1)+'$ и '+fmt(S.money)+' руб.</p><button class="choice" onclick="usdBuy(1000)">Купить на 1 000 руб</button><button class="choice" onclick="usdBuy(10000)">Купить на 10 000 руб</button><button class="choice" onclick="usdSellAll()">Продать все доллары</button><button class="btn" onclick="closeModal()">Закрыть</button>');}
+function usdBuy(r){if(S.money<r){toast('Не хватает','err');return;}S.money-=r;S.usdHold+=r/S.usd;closeModal();renderAll();}
+function usdSellAll(){if(S.usdHold<=0){toast('Долларов нет','err');return;}var gain=S.usdHold*S.usd;S.valProfit+=gain-S.money*0;S.money+=Math.round(gain);S.usdHold=0;closeModal();renderAll();}
+// ---------- ГАРАЖ ----------
+function renderGarage(){
+ var h='<div class="panel"><h3>Твой автопарк</h3>';
+ if(!S.cars.length)h+='<p class="small">Тачек нет. Без тачки в банк не сунешься.</p>';
+ for(var i=0;i<S.cars.length;i++){var c=S.cars[i];
+  h+='<div class="row"><div><span class="nm">'+c.n+(c.tuned?' 🔧':'')+'</span><div class="sub">Доход '+c.inc+'/день, содержание '+c.up+', износ '+c.w+'%</div></div><div>';
+  if(c.w>=70)h+='<button class="btn btn-red" onclick="fixCar('+i+')">Ремонт ('+Math.round(c.p*0.05)+')</button> ';
+  if(!c.tuned)h+='<button class="btn" onclick="tuneCar('+i+')">Тюнинг (+5% к делам, 5000)</button>';
+  h+='</div></div>';}
+ h+='</div><div class="panel"><h3>Автосалон «Лиговский Моторс»</h3>';
+ for(var j=0;j<CARS.length;j++){var cc=CARS[j];var owned=S.cars.some(function(x){return x.n===cc.n;});
+  h+='<div class="row"><div><span class="nm">'+cc.n+'</span><div class="sub">Доход '+cc.inc+'/день | содержание '+cc.up+'/день'+(cc.heavy?' | возит на инкассацию и банк':'')+'</div></div><div>'+(owned?'<span class="sub">Твоя</span>':'<button class="btn" onclick="buyCar('+j+')">'+fmt(cc.p)+'</button>')+'</div></div>';}
+ h+='</div>';
+ el('tab-garage').innerHTML=h;
+}
+function buyCar(i){var c=CARS[i];if(S.money<c.p){toast('Не хватает','err');return;}S.money-=c.p;
+ S.cars.push({n:c.n,p:c.p,inc:c.inc,up:c.up,cls:c.cls,heavy:c.heavy||0,rep:c.rep,w:0,tuned:false});
+ S.rep+=c.rep;log('Прикатил на '+c.n);checkAch();renderAll();}
+function tuneCar(i){if(S.money<5000){toast('Не хватает','err');return;}S.money-=5000;S.cars[i].tuned=true;toast('Тачка зарычала');renderAll();}
+function fixCar(i){var cost=Math.round(S.cars[i].p*0.05);if(S.money<cost){toast('Не хватает','err');return;}S.money-=cost;S.cars[i].w=0;toast('Сделали на СТО');renderAll();}
+// ---------- БИЗНЕС ----------
+function renderBiz(){
+ var h='<div class="panel"><h3>Свой бизнес</h3><p class="small">С ИП доходы перестают капать в розыск. Летом и в грозу бизнес дышит неровно, зимой — скученнее.</p>';
+ if(!S.biz.length)h+='<p class="small">Ни одного дела. Ларёк — начало большой дороги.</p>';
+ for(var i=0;i<S.biz.length;i++){var b=S.biz[i];
+  h+='<div class="row"><div><span class="nm">'+b.n+'</span><div class="sub">Доход '+b.inc+'/день</div></div></div>';}
+ h+='</div><div class="panel"><h3>Купить дело</h3>';
+ for(var j=0;j<BUSINESSES.length;j++){var bb=BUSINESSES[j];var own=S.biz.some(function(x){return x.n===bb.n;});
+  h+='<div class="row"><div><span class="nm">'+bb.n+'</span><div class="sub">Прибыль '+bb.inc+'/день</div></div><div>'+(own?'<span class="sub">Есть</span>':'<button class="btn" onclick="buyBiz('+j+')">'+fmt(bb.p)+'</button>')+'</div></div>';}
+ h+='</div>';
+ h+='<div class="panel"><h3>Формальности</h3>';
+ h+='<div class="row"><div><span class="nm">Оформить ИП</span><div class="sub">Бизнесы чистые перед ментами (10 000)</div></div><div>'+(S.ip?'<span class="sub">Оформлено</span>':'<button class="btn" onclick="doIP()">Оформить</button>')+'</div></div>';
+ h+='<div class="row"><div><span class="nm">Дача в Репино</span><div class="sub">Финал: миллион и спокойная жизнь</div></div><div>'+(S.dacha?'<span class="sub">Твоя 🌲</span>':'<button class="btn btn-gold" onclick="buyDacha()">1 000 000</button>')+'</div></div>';
+ h+='</div>';
+ el('tab-biz').innerHTML=h;
+}
+function buyBiz(i){var b=BUSINESSES[i];if(S.money<b.p){toast('Не хватает','err');return;}S.money-=b.p;S.biz.push({n:b.n,inc:b.inc});S.rep+=8;log('Купил «'+b.n+'»');checkAch();renderAll();}
+function doIP(){if(S.money<10000){toast('Не хватает','err');return;}S.money-=10000;S.ip=true;log('Оформил ИП. Кое-что стало чистым.');renderAll();}
+function buyDacha(){if(S.money<1000000){toast('Не хватает','err');return;}S.money-=1000000;S.dacha=true;S.ach.dacha=true;S.rep+=40;checkAch();saveGame();
+ openModal('<h2>Дача в Репино 🌲</h2><p>Ты стоишь на веранде. Пахнет хвоей, где-то кричат грачи. Мобильный выключен. Город, который ты держал, остался за Фонтанкой.</p><p><b>Это тихий финал — но игра не кончается. Можешь дальше держать город.</b></p><button class="btn btn-gold" onclick="closeModal();renderAll()">Жить дальше</button>');}
+
+
+// ---------- КАЗИНО ----------
+function renderCasino(){
+ var h='<div class="panel"><h3>Казино «У Юсупова»</h3><div class="row"><div><span class="nm">Рулетка</span><div class="sub">Красное/чёрное x2, зеро x36</div></div><div><button class="btn btn-gold" onclick="roulette()">Играть</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Напёрстки у Московского</span><div class="sub">1 из 3, выигрыш x2.5</div></div><div><button class="btn" onclick="naperski()">Погонять</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Кости «Козёл» у подъезда</span><div class="sub">Кубик против кубика, x1.9</div></div><div><button class="btn" onclick="dice()">Бросить</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Лотерея «6 из 45»</span><div class="sub">Билет 500. Джекпот 5 000 000</div></div><div><button class="btn" onclick="lotto()">Билетик</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Тотализатор «Зенит — Спартак»</span><div class="sub">П1 1.7 | Х 3.4 | П2 5.2</div></div><div><button class="btn" onclick="tota()">Поставить</button></div></div></div>';
+ h+='<div class="panel"><h3>Мелочи</h3><p class="small">Проигрыши в казино учат лучше любых сусеков. Ставь только то, что готова съесть Тmwба.</p></div>';
+ el('tab-casino').innerHTML=h;
+}
+function askBet(t,fn){openModal('<h2>'+t+'</h2><p>Сколько ставим?</p><input id="betIn" type="number" value="500" style="width:100%;padding:10px;background:#0d1018;color:#fff;border:1px solid #3a4456;border-radius:8px"><br><br><button class="btn btn-gold" onclick="'+fn+'()">Вперёд</button> <button class="btn" onclick="closeModal()">Отмена</button>');}
+function gBet(){var v=Math.max(10,Math.round(+el('betIn').value||0));closeModal();return v;}
+function roulette(){
+ openModal('<h2>Рулетка</h2><p>Ставка, тварь питерская, на красное, чёрное или зеро?</p><input id="betIn" type="number" value="500" style="width:100%;padding:10px;background:#0d1018;color:#fff;border:1px solid #3a4456;border-radius:8px"><br><br>'+
+ '<button class="btn btn-gold" onclick="roulSpin(0)">Красное</button><button class="btn btn-gold" onclick="roulSpin(1)">Чёрное</button><button class="btn btn-gold" onclick="roulSpin(2)">Зеро</button><button class="btn" onclick="closeModal()">Уйти</button>');}
+function roulSpin(kind){var b=Math.max(10,Math.round(+el('betIn').value||0));if(S.money<b){toast('Не хватает','err');return;}S.money-=b;closeModal();
+ var n=rnd(0,36);var red=(n%2===1&&n<11)||(n>10&&n%2===0&&n<19)||(n>18&&n%2===1&&n<29)||(n>28&&n%2===0);
+ var win=0,msg='Выпало '+n;
+ if(n===0&&kind===2){win=b*36;msg='ЗЕРО! x36!';}
+ else if(n!==0&&((kind===0&&red)||(kind===1&&!red))){win=b*2;}
+ S.money+=win;
+ if(win>0){log('Рулетка: '+msg+'. Выигрыш '+fmt(win));toast(msg+' — +'+fmt(win));snd(880,0.2);}
+ else{log('Рулетка: '+msg+'. Слил '+fmt(b));toast(msg+' — минус '+fmt(b),'err');}
+ renderAll();
+}
+function naperski(){askBet('Напёрстки','napGo');}
+function napGo(){var b=gBet();if(S.money<b){toast('Не хватает','err');return;}S.money-=b;
+ var cup=rnd(0,2);var pick=rnd(0,2);
+ if(pick===cup){var w=Math.round(b*2.5);S.money+=w;log('Напёрстки: шарик под '+['левым','средним','правым'][cup]+'. Выиграл '+fmt(w));toast('Угадал! +'+fmt(w));}
+ else{log('Напёрстки: шарик был под '+['левым','средним','правым'][cup]);toast('Мимо. Шарик под '+['левым','средним','правым'][cup],'err');}
+ renderAll();}
+function dice(){askBet('Кости «Козёл»','diceGo');}
+function diceGo(){var b=gBet();if(S.money<b){toast('Не хватает','err');return;}S.money-=b;
+ var me=rnd(1,6),op=rnd(1,6);
+ if(me>op){var w=Math.round(b*1.9);S.money+=w;toast('Ты '+me+' против '+op+'. +'+fmt(w));log('Кости: победа '+me+':'+op);}
+ else if(me===op){S.money+=b;toast('Ничья '+me+':'+op+'. Ставка обратно');}
+ else toast('Ты '+me+' против '+op+'. Слил '+fmt(b),'err');
+ renderAll();}
+function lotto(){if(S.money<500){toast('Не хватает','err');return;}S.money-=500;
+ var mine=[],draw=[];
+ while(mine.length<6){var x=rnd(1,45);if(mine.indexOf(x)<0)mine.push(x);}
+ while(draw.length<6){var y=rnd(1,45);if(draw.indexOf(y)<0)draw.push(y);}
+ var hit=0;for(var i=0;i<6;i++)if(draw.indexOf(mine[i])>=0)hit++;
+ var msg='Твои: '+mine.join(', ')+' | Выпало: '+draw.join(', ')+' | Совпало: '+hit;
+ var win=0;
+ if(hit===6){win=5000000;S.ach.jack=true;}
+ else if(hit===5)win=25000;else if(hit===4)win=1500;
+ S.money+=win;if(win>0)toast(msg+' — '+fmt(win)+' руб!');else toast(msg,'err');
+ log('Лотерея: '+msg+(win?', выигрыш '+fmt(win):''));
+ checkAch();renderAll();}
+function tota(){openModal('<h2>Тотализатор</h2><p>«Зенит» — Спартак. Страти черти.</p><input id="betIn" type="number" value="500" style="width:100%;padding:10px;background:#0d1018;color:#fff;border:1px solid #3a4456;border-radius:8px"><br><br><button class="btn btn-gold" onclick="totaGo(0)">П1 (1.7)</button><button class="btn btn-gold" onclick="totaGo(1)">Х (3.4)</button><button class="btn btn-gold" onclick="totaGo(2)">П2 (5.2)</button><button class="btn" onclick="closeModal()">Уйти</button>');}
+function totaGo(k){var b=Math.max(10,Math.round(+el('betIn').value||0));if(S.money<b){toast('Не хватает','err');return;}S.money-=b;closeModal();
+ var r=Math.random(),res=k,ko=[1.7,3.4,5.2][k];
+ if(r<0.15)res=1;else if(r<0.35)res=2;else res=0;
+ if(res===k){var w=Math.round(b*ko);S.money+=w;toast('Зенит сыграл! +'+fmt(w));log('Тотализатор: угадал, +'+fmt(w));}
+ else{toast('Мимо. Стадион забил на тебя','err');log('Тотализатор: слил '+fmt(b));}
+ renderAll();}
+// ---------- ГОРОД ----------
+function renderCity(){
+ var h='<div class="panel"><h3>Городская жизнь</h3>';
+ h+='<div class="row"><div><span class="nm">Пройтись по городу</span><div class="sub">Случайная встреча: от пирожка до гопников</div></div><button class="btn btn-gold" onclick="cityWalk()">Выйти на улицу</button></div>';
+ h+='<div class="row"><div><span class="nm">Слухи дня</span><div class="sub">'+(S.rumor||'Пока тишина. Проспи день.')+'</div></div><button class="btn" onclick="rumor()">Послушать</button></div>';
+ h+='<div class="row"><div><span class="nm">Пресса «Смена»</span><div class="sub">Статья о бригаде: +10 авторитета. Иногда пишут гадость</div></div><button class="btn" onclick="press()">Разговор с журналистом (2000)</button></div>';
+ h+='</div>';
+ h+='<div class="panel"><h3>Пасхалки города</h3><p class="small">Тыкай в ориентиры на карте: Чижик-Пыжик на Фонтанке, голуби на Сенной, светомузыка на Дворцовой, звонарь у Спаса-на-Крови, кино «Брат» в «Колизее».</p>';
+ h+='<p>Голубей накормлено: '+S.eggs.pigeon+'/5</p></div>';
+ el('tab-city').innerHTML=h;
+}
+var RUMORS=['Говорят, инкассаторы на Литейном ездят без сопровождения.','У малого предпринимателя на Апрашке касса без охраны.','Казанские базарят, что Севый Бокс слаб после травмы.','В «Юсупове» крупно ставят — крупье уже пьет.','Прокурор просит конверт потолще.','Кресты переполнены, менты злые.','Снег обещают. Гололёд — враг налётов.'];
+function rumor(){S.rumor=RUMORS[rnd(0,RUMORS.length-1)];toast('Пайца: '+S.rumor);renderCity();}
+function press(){if(S.money<2000){toast('Не хватает','err');return;}S.money-=2000;
+ if(chance(15)){S.rep=Math.max(0,S.rep-10);log('«Смена» вышла с гадостью. Авторитет -10');toast('Статья вышла с гадостью','err');}
+ else{S.rep+=10;log('«Смена» написала о бригаде. Авторитет +10');toast('Хорошая статья! +10 авторитета');}
+ renderAll();}
+function cityWalk(){
+ var pool=[
+  ['Кошелёк на мостовой',function(){var g=rnd(100,900);S.money+=g;return 'Нашёл кошелёк: +'+fmt(g)+' руб';}],
+  ['Пирожко с мясом',function(){S.hp=Math.min(S.maxHp,S.hp+10);return 'Горячий пирожок. +10 здоровья';}],
+  ['Гопники у Пяти углов',function(){return 'FIGHT|Три гопника|hp:45|str:9|kachok';}],
+  ['Бабушка просит перевести',function(){S.rep+=3;return 'Помог бабушке с сумками. Люди заметили: +3 авторитета';}],
+  ['Дед с байкой о блокаде',function(){return 'Дед рассказал про жизнь. На душе теплее';}],
+  ['Кидала на разводе',function(){if(chance(50)){S.money+=1500;return 'Разводняк удался: +1500';}S.money-=800;return 'Тебя развели на 800';}],
+  ['Патруль ментов',function(){if(S.wanted>20){S.wanted=Math.min(100,S.wanted+10);return 'Менты тормознули, шмон. Розыск +10';}return 'Патруль прошёл мимо. Повезло';}],
+  ['Фонтан с лотерейкой',function(){var w=rnd(50,300);S.money+=w;return 'Сдача с автомата: +'+fmt(w);}],
+  ['Знакомый разливщик',function(){S.hp=Math.min(S.maxHp,S.hp+15);return 'Дружеский чаёк у Пастера. +15 здоровья';}],
+  ['Курьер с сумкой',function(){if(chance(40)){S.money+=2000;return 'Перехватил курьера: +2000';}return 'Курьер оказался здоровым боксёром. Пришлось уйти';}],
+  ['Бойцовский клуб во дворе',function(){return 'FIGHT|Дворовый чемпиона|hp:70|str:14|botan';}],
+  ['Разбитый фотоаппарат',function(){S.money=Math.max(0,S.money-300);return 'Чья-то камера разбилась под тобой. Отдал за ремонт: -300';}],
+  ['Сдача квартиры посуточно',function(){if(S.money>=2000){S.money-=2000;return 'Снял число на ночь у Исаакия. Вид — огонь. -2000';}return 'Посмотрел цены и ушёл';}],
+  ['Драка у бара',function(){return 'FIGHT|Задира у бара|hp:55|str:11|shustrik';}],
+  ['Дворник — глаза города',function(){S.wanted=Math.max(0,S.wanted-5);return 'Дворник подсказал, где менты. Розыск -5';}]];
+ var pick=pool[rnd(0,pool.length-1)];
+ var res=pick[1]();
+ if(res.indexOf('FIGHT|')===0){
+  var parts=res.split('|');
+  startFight({title:parts[1],hp:+parts[2].split(':')[1],str:+parts[3].split(':')[1],prof:parts[4].split(':')[1],
+   onWin:function(){S.rep+=5;S.wins++;S.exp+=10;log('Разобрался с '+parts[1]);checkAch();closeFight();renderAll();},
+   onLose:function(){S.hp=Math.max(5,S.hp-25);S.money=Math.max(0,S.money-Math.min(S.money,rnd(300,1000)));log('Отдубасил тебя '+parts[1]);closeFight();renderAll();}});
+  return;
+ }
+ log('День '+S.day+': '+pick[0]+' — '+res.replace('FIGHT|',''));
+ toast(pick[0]+': '+res.replace('FIGHT|',''));
+ renderAll();
+}
+// ---------- КАРТА ----------
+var M={z:1.2,ox:0,oy:0,drag:false,lx:0,ly:0};
+var LANDMARKS=[
+ {n:'Чижик-Пыжик (Фонтанка)',x:520,y:300,k:'chizh'},
+ {n:'Сенная (голуби)',x:470,y:335,k:'pigeon'},
+ {n:'Дворцовая (светомузыка)',x:475,y:262,k:'light'},
+ {n:'Спас-на-Крови (звонарь)',x:525,y:245,k:'bell'},
+ {n:'«Колизей» — кино «Брат»',x:545,y:230,k:'kino'},
+ {n:'Эрмитаж',x:460,y:270,k:'none'},
+ {n:'Исаакий',x:445,y:300,k:'none'},
+ {n:'Пулково',x:430,y:560,k:'none'}];
+function mapXY(x,y){return [x*M.z+M.ox,y*M.z+M.oy];}
+function drawMap(){
+ var cv=el('mapCanvas');if(!cv)return;
+ cv.width=cv.clientWidth*2;cv.height=cv.clientHeight*2;
+ var g=cv.getContext('2d');g.scale(2,2);
+ var W=cv.clientWidth,H=cv.clientHeight;
+ g.fillStyle='#0b0e13';g.fillRect(0,0,W,H);
+ g.save();g.translate(M.ox,M.oy);g.scale(M.z,M.z);
+ // залив
+ g.fillStyle='#0f1e2e';g.beginPath();g.moveTo(0,600);g.quadraticCurveTo(100,520,80,600);g.lineTo(0,600);g.fill();
+ // Нева
+ g.strokeStyle='#1c3a52';g.lineWidth=34;g.beginPath();g.moveTo(140,240);
+ g.quadraticCurveTo(400,260,470,330);g.quadraticCurveTo(560,430,760,440);g.stroke();
+ // Фонтанка и Мойка
+ g.lineWidth=9;g.beginPath();g.moveTo(470,330);g.quadraticCurveTo(540,300,560,180);g.stroke();
+ g.beginPath();g.moveTo(430,335);g.quadraticCurveTo(470,360,470,300);g.stroke();
+ // мосты
+ g.strokeStyle='#3a4456';g.lineWidth=4;
+ g.beginPath();g.moveTo(300,250);g.lineTo(330,335);g.stroke();
+ g.beginPath();g.moveTo(430,240);g.lineTo(430,330);g.stroke();
+ // метро
+ g.strokeStyle='rgba(212,47,63,.5)';g.lineWidth=3;g.setLineDash([8,6]);
+ g.beginPath();g.moveTo(200,500);g.lineTo(450,340);g.lineTo(520,300);g.lineTo(720,360);g.stroke();g.setLineDash([]);
+ // районы
+ for(var i=0;i<DISTRICTS.length;i++){var d=DISTRICTS[i],st=S.dis[d.id];
+  var owned=st.own;
+  g.beginPath();
+  g.fillStyle=owned?'rgba(63,157,79,.35)':'rgba(192,57,43,.28)';
+  g.strokeStyle=owned?'#3f9d4f':'#c0392b';g.lineWidth=2;
+  g.ellipse(d.x,d.y,66,46,0,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#e8e8e8';g.font='bold 13px Arial';g.textAlign='center';
+  g.fillText(d.n,d.x,d.y-8);
+  g.font='11px Arial';g.fillStyle=owned?'#9fe0a8':'#e0a09a';
+  g.fillText((owned?'твоя | ':'смотрящий: '+d.elder+' | ')+Math.round(st.loy)+'% лоял.',d.x,d.y+8);
+  if(owned)g.fillText('дань: '+Math.round(400*st.build*(0.4+st.loy/100))+' руб/день',d.x,d.y+24);
+ }
+ // ориентиры
+ for(var k=0;k<LANDMARKS.length;k++){var lm=LANDMARKS[k];
+  g.fillStyle='#d4af37';g.beginPath();g.arc(lm.x,lm.y,4,0,Math.PI*2);g.fill();
+  g.fillStyle='#c9b37e';g.font='10px Arial';g.fillText('★ '+lm.n,lm.x,lm.y-8);}
+ g.restore();
+ // кликабельность хранится глобально
+}
+function mapPos(e){var cv=el('mapCanvas'),r=cv.getBoundingClientRect();
+ if(e.touches)return [e.touches[0].clientX-r.left,e.touches[0].clientY-r.top];
+ return [e.clientX-r.left,e.clientY-r.top];}
+function mapDown(e){M.drag=true;var p=mapPos(e);M.lx=p[0];M.ly=p[1];}
+function mapMove(e){
+ if(!M.drag)return;
+ var p=mapPos(e);
+ M.ox+=p[0]-M.lx;M.oy+=p[1]-M.ly;M.lx=p[0];M.ly=p[1];
+ drawMap();if(e.cancelable)e.preventDefault();
+}
+function mapUp(){M.drag=false;}
+function mapZoom(f){M.z=Math.max(0.6,Math.min(3,M.z*f));drawMap();}
+function mapWheel(e){if(e.deltaY<0)mapZoom(1.12);else mapZoom(0.9);e.preventDefault&&e.preventDefault();}
+function mapClick(e){
+ var cv=el('mapCanvas'),r=cv.getBoundingClientRect();
+ var x=e.clientX-r.left,y=e.clientY-r.top;
+ var wx=(x-M.ox)/M.z,wy=(y-M.oy)/M.z;
+ for(var i=0;i<LANDMARKS.length;i++){var lm=LANDMARKS[i];
+  if(Math.abs(wx-lm.x)<14&&Math.abs(wy-lm.y)<14){landmark(lm.k,lm.n);return;}}
+ for(var j=0;j<DISTRICTS.length;j++){var d=DISTRICTS[j];
+  if(Math.abs(wx-d.x)<66&&Math.abs(wy-d.y)<46){showDistrict(d.id);return;}}
+}
+function landmark(k,n){
+ snd(520,0.08);
+ if(k==='none'){toast(n);return;}
+ if(k==='chizh'){if(!S.eggs.chizh){S.eggs.chizh=true;S.money+=777;S.ach.chizh=true;S.rep+=5;log('Бросил монетку Чижику-Пыжику: +777 и удача!');checkAch();}else toast('Уже кидал монетку','err');}
+ if(k==='pigeon'){S.eggs.pigeon++;if(S.eggs.pigeon===5){S.rep+=10;log('Накормил голубей на Сенной пять раз: +10 авторитета');}else toast('Голуби сыты ('+S.eggs.pigeon+'/5)');}
+ if(k==='light'){if(!S.eggs.light){S.eggs.light=true;S.rep+=8;log('Светомузыка на Дворцовой — жёсткий вайб: +8 авторитета');}else toast('Уже видел светомузыку','err');}
+ if(k==='bell'){if(!S.eggs.bell){S.eggs.bell=true;S.hp=Math.min(S.maxHp,S.hp+10);log('Звонарь окропил святой водой: +10 здоровья');}else toast('Звонарь уже помогал','err');}
+ if(k==='kino'){openModal('<h2>«Колизей». Идёт «Брат»</h2><p>Данила ходит по Петербургу, и город отдаёт тебе тепло, будто это твой фильм. Смотришь до конца и идёшь по делам.</p><p class="small">+5 авторитета</p><button class="btn btn-gold" onclick="S.rep+=5;closeModal();renderAll()">Смотреть</button>');}
+ renderAll();
+}
+function showDistrict(id){
+ var d=null;for(var i=0;i<DISTRICTS.length;i++)if(DISTRICTS[i].id===id)d=DISTRICTS[i];
+ var st=S.dis[id];
+ var tribute_=Math.round(400*st.build*(0.4+st.loy/100));
+ var h='<h2>'+d.n+'</h2>';
+ h+='<p>'+(st.own?'✅ Район под тобой':'Смотрящий: <b>'+d.elder+'</b> (сила '+d.es+')')+'</p>';
+ h+='<p>Лояльность: '+Math.round(st.loy)+'% | Дань: '+tribute_+' руб/день'+(st.own?(st.collect?' (собрана)':''):'')+' | Стройка x'+st.build.toFixed(2)+'</p>';
+ if(st.own){
+  if(!st.collect)h+='<button class="choice" onclick="collectTrib(\''+id+'\')">Собрать дань</button>';
+  h+='<button class="choice" onclick="buildUp(\''+id+'\')">Стройка: умножить дань (5000)</button>';
+  h+='<button class="choice" onclick="charity(\''+id+'\')">Помочь пацанам: +5 лояльности (1000)</button>';
+ }else{
+  h+='<button class="choice" onclick="takeDistrict(\''+id+'\')">Зачистить и захватить ('+fmt(6000+d.es*800)+' + бой)</button>';
+ }
+ h+='<button class="btn" onclick="closeModal()">Закрыть</button>';
+ openModal(h);
+}
+function collectTrib(id){var st=S.dis[id];var t=Math.round(400*st.build*(0.4+st.loy/100));S.money+=t;st.collect=true;
+ log('Собрал дань с района: +'+fmt(t));toast('+'+fmt(t)+' руб');closeModal();renderAll();}
+function buildUp(id){if(S.money<5000){toast('Не хватает','err');return;}S.money-=5000;S.dis[id].build=Math.min(1.75,S.dis[id].build+0.25);toast('Стройка поднимает дань до x'+S.dis[id].build.toFixed(2));closeModal();renderAll();}
+function charity(id){if(S.money<1000){toast('Не хватает','err');return;}S.money-=1000;S.dis[id].loy=Math.min(100,S.dis[id].loy+5);S.camp.nar+=1;toast('Лояльность +5');closeModal();renderAll();}
+function takeDistrict(id){
+ var d=null;for(var i=0;i<DISTRICTS.length;i++)if(DISTRICTS[i].id===id)d=DISTRICTS[i];
+ var st=S.dis[id];var cost=6000+d.es*800;
+ if(S.money<cost){toast('На зачистку надо '+fmt(cost),'err');return;}
+ var es=d.es+Math.floor(S.rep/40);
+ if(es>0){S.money-=cost;
+  startFight({title:'Смотрящий '+d.elder,hp:40+es*4,str:6+es*0.9,prof:'kachok',
+   onWin:function(){S.dis[id].own=true;S.dis[id].loy=60;S.rep+=12;S.exp+=20;
+    log('Зачистил '+d.n+'. Район твой!');S.ach.polgor=countOwn()>=4?S.ach.polgor=true:S.ach.polgor;S.ach.vseg=countOwn()>=8?S.ach.vseg=true:S.ach.vseg;
+    checkAch();if(countOwn()>=8&&!S.camp.boss)openBossInvite();closeFight();renderAll();},
+   onLose:function(){S.hp=Math.max(5,S.hp-30);log('Смотрящий '+d.elder+' выбил тебя из '+d.n);closeFight();renderAll();}});
+ }else{S.money-=cost;S.dis[id].own=true;S.dis[id].loy=60;S.rep+=12;log('Район '+d.n+' взят без крови');if(countOwn()>=8&&!S.camp.boss)openBossInvite();renderAll();}
+}
+function openBossInvite(){S.camp.boss=true;
+ openModal('<h2>Стрелка в «Астории»</h2><p>Смотрящий по городу звонит с дачного: «Собери все районы — теперь у тебя вопрос к Кабану». Он ждёт тебя вечером в «Астории».</p><button class="choice" onclick="bossFight()">Еду на стрелку</button><button class="choice" onclick="closeModal()">Пока не готов</button>');}
+function bossFight(){closeModal();
+ startFight({title:'Кабан',hp:170,str:26,prof:'kachok',boss:1,
+  onWin:function(){S.camp.done=true;S.rep+=40;S.money+=100000;S.ach.boss=true;S.ach.story=true;
+   log('КАБАН ЛОЖИТСЯ. Город твой!');
+   openModal('<h2>Корона на Неве</h2><p>Кабан поднимается, трясёт головой и говорит: «Твоя взяла, братишка». Смотрящий по городу смотрит мимо тебя в окно: «Питер теперь твой».</p><p><b>+40 авторитета, +100 000 руб.</b> Кампания завершена — но жить дальше никто не запрещал.</p><button class="btn btn-gold" onclick="checkEndings()">Выбрать финал</button><button class="btn" onclick="closeFight();renderAll()">Пока без финала</button>');
+   checkAch();saveGame();},
+  onLose:function(){S.hp=Math.max(5,S.hp-40);log('Кабан оказался сильнее');closeFight();renderAll();}});
+}
+
+
+// ---------- БОЙ 2D ----------
+var F={on:false,ph:0,eh:0,pmx:0,emx:0,face:1,t:0,pact:'idle',eact:'idle',cool:0,eCool:800,last:0,fx:[],shake:0,msg:'',msgS:'',cfg:null,rain:[]};
+function startFight(cfg){
+ F.cfg=cfg;F.on=true;
+ F.ph=cfg.playerHp||S.hp;F.eh=cfg.hp;
+ F.pmx=250;F.emx=490;F.t=0;F.cool=600;F.eCool=900;F.last=performance.now();
+ F.fx=[];F.shake=0;F.msg='';F.msgS=cfg.title||'Бой';
+ F.rain=[];
+ el('fightOv').classList.remove('hidden');
+ el('fmsg').textContent='';el('fmsgS').textContent=F.msgS;
+ var nm=el('fen');nm.textContent=cfg.title||'Противник';
+ el('fpn').textContent='Ты (ур.'+lvl()+')';
+ snd(220,0.2,'sawtooth');fLoop();
+}
+function fHpBar(){
+ el('fphp').textContent=Math.max(0,Math.round(F.ph));
+ el('fehp').textContent=Math.max(0,Math.round(F.eh));
+ el('fphb').style.width=Math.max(0,F.ph/S.hp*100)+'%';
+ el('fehb').style.width=Math.max(0,F.eh/(F.cfg&&F.cfg.hp||100)*100)+'%';
+}
+function fLoop(){
+ if(!F.on)return;
+ var now=performance.now(),dt=now-F.last;F.last=now;F.t+=dt;
+ if(F.cool>0)F.cool-=dt;
+ F.eCool-=dt;
+ if(F.eCool<=0){enemyStrike();F.eCool=850+rnd(-150,250);}
+ F.msgS='';
+ fHpBar();drawFight(dt);
+ requestAnimationFrame(fLoop);
+}
+function drawFight(dt){
+ var cv=el('fightCanvas'),g=cv.getContext('2d');
+ g.save();
+ if(F.shake>0){g.translate(rnd(-F.shake,F.shake),rnd(-F.shake,F.shake));F.shake--;}
+ // двор-колодец
+ g.fillStyle='#12151c';g.fillRect(0,0,740,420);
+ g.fillStyle='#0d1017';
+ for(var i=0;i<5;i++){g.fillRect(0,i*84,740,4);g.fillRect(0,0,740,60);
+  // окна
+ }
+ for(var r=0;r<6;r++)for(var c=0;c<14;c++){
+  var wx=c*53+10,wy=70+r*58;
+  g.fillStyle=((r*7+c*3)%5===0)?'rgba(212,175,55,.25)':'rgba(40,48,62,.9)';
+  g.fillRect(wx,wy,26,30);
+ }
+ g.fillStyle='#1a1e27';g.fillRect(0,340,740,80);
+ g.fillStyle='#232838';g.fillRect(0,340,740,6);
+ // дождь
+ if(!F.rain.length){for(var q=0;q<60;q++)F.rain.push({x:Math.random()*740,y:Math.random()*420,v:3+Math.random()*4});}
+ g.strokeStyle='rgba(120,160,220,.35)';g.beginPath();
+ for(var w=0;w<F.rain.length;w++){var d=F.rain[w];d.y+=d.v*dt*0.06;if(d.y>420)d.y=0;
+  g.moveTo(d.x,d.y);g.lineTo(d.x,d.y+10);}
+ g.stroke();
+ // частицы
+ for(var p=F.fx.length-1;p>=0;p--){var f=F.fx[p];f.x+=f.vx;f.y+=f.vy;f.vy+=0.15;f.life--;
+  g.fillStyle=f.c;g.globalAlpha=Math.max(0,f.life/30);
+  g.fillRect(f.x,f.y,f.s,f.s);g.globalAlpha=1;
+  if(f.life<=0)F.fx.splice(p,1);}
+ // фигуры
+ var mt=Math.sin(F.t/120)*4;
+ drawGuy(g,F.pmx,330,'#d4af37',F.pact,mt,true);
+ drawGuy(g,F.emx,330,'#c0392b',F.eact,mt,false);
+ g.restore();
+}
+function drawGuy(g,x,y,col,act,t,isP){
+ var dir=isP?1:-1;
+ var lean=0,armF=0,armR=0,legL=0;
+ if(act==='punch'){armF=26;lean=8;}
+ if(act==='kick'){legL=40;lean=-6;}
+ if(act==='block'){armF=10;armR=10;lean=-4;}
+ if(act==='upper'){armF=30;lean=12;}
+ g.save();g.translate(x,y);g.scale(dir,1);
+ g.strokeStyle=col;g.lineWidth=5;g.lineCap='round';
+ g.fillStyle=col;
+ // тень
+ g.globalAlpha=0.3;g.beginPath();g.ellipse(0,4,26,6,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
+ // ноги
+ g.beginPath();g.moveTo(0,-70);g.lineTo(-14+legL*0.4,-2);g.stroke();
+ g.beginPath();g.moveTo(0,-70);g.lineTo(16+legL,-2);g.stroke();
+ // корпус
+ g.beginPath();g.moveTo(0,-70);g.lineTo(0+lean*0.4,-118);g.stroke();
+ // руки
+ g.beginPath();g.moveTo(2,-112);g.lineTo(26+armF,-120+armR);g.stroke();
+ g.beginPath();g.moveTo(2,-112);g.lineTo(-14,-96);g.stroke();
+ // голова
+ g.beginPath();g.arc(2+lean*0.5,-134,12,0,Math.PI*2);g.fill();
+ g.restore();
+}
+function hitFx(x,y,c){for(var i=0;i<14;i++)F.fx.push({x:x,y:y,vx:rnd(-5,5),vy:rnd(-6,2),s:rnd(2,5),c:c,life:rnd(15,30)});}
+function fAct(a){
+ if(!F.on)return;
+ var me=F.pmx,en=F.emx;
+ var dist=Math.abs(me-en);
+ var weapon=bestGunDmg();
+ var dmgBase=6+lvl()*1.2+S.gym.str*0.6+weapon*0.5;
+ function strike(mult,name){
+  if(dist>110){if(me<en)F.pmx+=40;else F.pmx-=40;return;}
+  F.pact=(a==='uppercut')?'upper':'punch';if(a==='kick')F.pact='kick';
+  var dmg=Math.round(dmgBase*mult);
+  if(name&&chance(15)){dmg=Math.round(dmg*1.5);addMsg('КРИТ!');}
+  F.eh-=dmg;hitFx(en-10,300,'#c0392b');F.shake=5;snd(180,0.08,'sawtooth');
+  setTimeout(function(){F.pact='idle';},180);
+  checkFightEnd();
+ }
+ if(a==='punch')strike(1,null);
+ if(a==='kick'){if(dist>110){if(me<en)F.pmx+=50;else F.pmx-=50;}else strike(1.6,null);}
+ if(a==='uppercut'){if(!S.skills.uppercut){addMsg('Не выучен');return;}strike(2.1,'up');}
+ if(a==='dbl'){if(!S.skills.dbl){addMsg('Не выучен');return;}if(dist<=110){F.pact='punch';F.eh-=Math.round(dmgBase);hitFx(en-10,300,'#c0392b');F.shake=4;setTimeout(function(){F.pact='kick';F.eh-=Math.round(dmgBase*1.5);hitFx(en-10,290,'#c0392b');F.shake=6;checkFightEnd();},200);setTimeout(function(){F.pact='idle';},400);}else{F.pmx+=me<en?60:-60;}}
+ if(a==='triple'){if(!S.skills.triple){addMsg('Не выучен');return;}if(dist<=110){var k=0;var iv=setInterval(function(){k++;F.pact='punch';F.eh-=Math.round(dmgBase*0.8);hitFx(en-10,300,'#c0392b');F.shake=4;if(k>=3||!F.on){clearInterval(iv);F.pact='idle';checkFightEnd();}},160);}else{F.pmx+=me<en?60:-60;}}
+ if(a==='block'){F.pact='block';setTimeout(function(){F.pact='idle';},300);}
+ if(a==='flee'){
+  if(chance(30+S.gym.agi)){F.on=false;el('fightOv').classList.add('hidden');
+   S.rep=Math.max(0,S.rep-2);log('Ушёл из боя. Не позор, а тактика');toast('Ушёл живым');renderAll();}
+  else addMsg('Не вышло уйти!');
+  return;
+ }
+}
+function addMsg(m){el('fmsg').textContent=m;setTimeout(function(){if(el('fmsg').textContent===m)el('fmsg').textContent='';},900);}
+function enemyStrike(){
+ if(!F.on)return;
+ var prof=F.cfg.prof||'normal';
+ var dmg=F.cfg.str*rnd(0.7,1.3);
+ var block=false;
+ if(F.pact==='block'){dmg*=0.3;block=true;}
+ if(F.cfg.boss&&chance(10))dmg*=1.8;
+ dmg=Math.round(dmg);
+ if(S.staff.bodyguard)dmg=Math.round(dmg*0.67);
+ var arm=bestArmor();dmg=Math.round(dmg*(1-arm/100));
+ if(block)addMsg('Заблокировал!');
+ F.ph-=dmg;F.eact='punch';setTimeout(function(){F.eact='idle';},200);
+ if(dmg>0)hitFx(F.pmx+10,300,'#d4af37');F.shake=3;
+ snd(140,0.06,'sawtooth');
+ checkFightEnd();
+}
+function checkFightEnd(){
+ if(F.eh<=0){F.on=false;el('fmsg').textContent='НОКАУТ!';snd(660,0.3,'square');
+  setTimeout(function(){S.hp=Math.max(5,S.hp-Math.round((F.cfg.playerHp||S.hp)-F.ph));F.cfg.onWin&&F.cfg.onWin();},700);return;}
+ if(F.ph<=0){F.on=false;el('fmsg').textContent='ТЕБЯ ВАЛЯТ...';snd(110,0.4,'sawtooth');
+  setTimeout(function(){S.hp=Math.max(5,Math.round(F.ph));F.cfg.onLose&&F.cfg.onLose();},700);return;}
+}
+function closeFight(){F.on=false;el('fightOv').classList.add('hidden');}
+// клавиши боя
+document.addEventListener('keydown',function(e){
+ if(F.on){
+  var k=e.key.toLowerCase();
+  if(k==='a'||e.code==='KeyA')fAct('punch');
+  else if(k==='d'||e.code==='KeyD')fAct('kick');
+  else if(k==='s'||e.code==='KeyS')fAct('block');
+  else if(k==='w'||e.code==='KeyW')fAct('flee');
+  else if(k==='q'||e.code==='KeyQ')fAct('uppercut');
+  else if(k==='f'||e.code==='KeyF')fAct('dbl');
+  else if(k==='j'||e.code==='KeyJ')fAct('triple');
+  e.preventDefault&&e.preventDefault();
+  return;
+ }
+ if(el('modal').classList.contains('hidden')){
+  var n='1234567890'.indexOf(e.key);
+  if(n>=0&&n<TABS.length)showTab(TABS[n][0]);
+ }
+});
+// ---------- КАМПАНИЯ ----------
+var CHAPTERS=[
+ {t:'Глава 1. Московский вокзал',x:'Ты выходишь на перрон с одной сумкой и тремястами в кармане. Питер встречает мокрым снегом и гулом метро. На площади шепчут: «Кому теперь полгорода — знает один Кабан». Первая ночёвка — у знакомого в купе.',c:[
+  ['Идти к смотрящему на Лиговском',function(){S.rep+=3;S.camp.del+=1;return 'Смотрящий даёт мелкое дело на пробу.';}],
+  ['Самому искать работу по вокзалу',function(){S.money+=300;return 'Расклеил объявления, выручил 300.';}]]},
+ {t:'Глава 2. Стрелка у Казанского',x:'Смотрящий зовёт: «Возле Казанского сидит качок, вышибал своё место и наших пацанов. Разговаривать не буду — либо он, либо ты». Обходим собор со стороны канала.',fight:{title:'Качок у Казанского',hp:50,str:9,prof:'kachok'},c:[
+  ['Идти в бой первым',function(){return 'Ты первый выходишь на средину двора.';}],
+  ['Позвать Серёгу на подстраховку (нужен пацан)',function(){if(S.crew.length<1)return 'Пацанов нет — идёшь один.';return 'Серёга держит фланг. Спокойнее.';}]]},
+ {t:'Глава 3. Первые деньги',x:'После стрелки бригада замолкает, когда ты входишь. Пора решить, как зарабатывать: по-тихому или по-громкому.',c:[
+  ['Мелкие дела без крови',function(){S.camp.del+=2;S.img='Деловой';return 'Имидж: Деловой. Шум меньше — розыск растёт медленнее.';}],
+  ['Гнать жёстко, чтоб боялись',function(){S.camp.zhest+=2;S.img='Жестокий';S.rep+=5;S.wanted+=10;return 'Имидж: Жестокий. Боятся все. Менты в том числе.';}]]},
+ {t:'Глава 4. Наезд',x:'Клан «Малышевские» заявляет права на твой первый район. Ты стоишь под аркой Нарышкина бастиона, идёт мокрый снег.',c:[
+  ['Стрелка: договариваться',function(){S.camp.rep+=1;return 'Договорились: уплата «для мира». Мир — но не уважение.';}],
+  ['Дать отпор',function(){S.camp.rep+=2;S.rep+=8;return 'Бригада видит: ты не гнёшься.';}]]},
+ {t:'Глава 5. Общак',x:'Появляются первые серьёзные деньги. Смотрящий спрашивает: «Куда общак — в дело или в карман?»',c:[
+  ['Всё в бригаду',function(){S.camp.nar+=3;S.rep+=10;return 'Пацаны помнят такое вечно.';}],
+  ['Половина себе',function(){S.money+=5000;return 'Тихий откат. Никто не спорит — пока.';}]]},
+ {t:'Глава 6. Прокурор',x:'Дело о налёте на инкассацию лежит у прокурора. Он просит обед в «Астории» и не обед один.',c:[
+  ['Платить и жить спокойно',function(){S.money-=3000;S.wanted=Math.max(0,S.wanted-20);return 'Дело протухло в папках.';}],
+  ['Обвести вокруг пальца',function(){if(chance(50)){S.wanted=Math.max(0,S.wanted-30);return 'Обвёл прокурора. Дешевле и чище.';}S.wanted+=20;return 'Прокурор оказался хитрее. Розыск +20.';}]]},
+ {t:'Глава 7. Облава на подъезд',x:'ОМОН стучит в дверь в четыре утра. В зале сидят пацаны, в сапогах — дерьма по колено. Лестничная клетка глухая.',c:[
+  ['Идти открывать',function(){if(chance(50)){S.wanted=Math.max(0,S.wanted-15);return 'Пропустили с извинениями — показываете ИП и барышню-контролёра.';}S.wanted+=15;return 'Нашли за что зацепиться. Розыск +15.';}],
+  ['Через окно в соседний двор',function(){S.camp.rep+=1;return 'Ушли через форточку, как пацаны в кино.';}]]},
+ {t:'Глава 8. Ветеран и ученик',x:'Серёга приводит пацана-новичка. Тот смотрит на тебя, как когда-то ты смотрел на улицу.',c:[
+  ['Учить всему, что знаю',function(){S.crew.length>0?(S.crew[0].vet=true):0;return 'Первый пацан стал ветераном.';}],
+  ['Держать на дистанции',function(){S.camp.zhest+=1;return 'Дистанция — броня босса.';}]]},
+ {t:'Глава 9. Полгорода',x:'Карта Питера ложится на стол барыги. Половина района — твоя. Кабан нервничает: звонят со всех телефонов города.',c:[
+  ['Спокойно брать остальное',function(){S.rep+=10;return 'Медленно и без грязи. Город видит: ты не ошибка.';}],
+  ['Давить на всю катушку',function(){S.rep+=15;S.wanted+=15;return 'Грохот на всю округу. Кабан запомнил.';}]]},
+ {t:'Глава 10. Кабан зовёт',x:'Официант приносит счёт и записку: «Астория, одиннадцать вечера. Один. Кабан». Ты одеваешь лучшую кожанку.',fight:{title:'Кабан',hp:170,str:26,prof:'kachok',boss:1},c:[
+  ['Идти один',function(){S.camp.rep+=3;return 'Как в легенде.';}],
+  ['Взять пацанов в резерв',function(){if(S.crew.length>=2)return 'Пацаны у входа. Кабан знает.';return 'Слишком мало пацанов. Один.';}]]},
+ {t:'Глава 11. Корона',x:'Кабан лежит на паркете «Астории». Смотрящий по городу молча кладёт на стол ключ от города. Или от тюрьмы. Смотря как жить дальше.',c:[
+  ['Взять корону',function(){return 'Корона ждёт в финале.';}],
+  ['Уехать из города',function(){S.camp.run=1;return 'Чемодан уже собран.';}]]},
+ {t:'Глава 12. Эпилог',x:'Город дышит в окно. Невезённого Питера больше нет — есть твой Питер. Осталось решить, кем ты его оставишь.',c:[
+  ['Жить и править',function(){S.camp.end='legend';return 'Финал выбран.';}],
+  ['Уйти в тень',function(){S.camp.end='quiet';return 'Финал выбран.';}]]}];
+function renderStory(){
+ var h='<div class="panel"><h3>Кампания «Путь к короне»</h3>';
+ if(S.camp.done)h+='<p><b>Кампания пройдена!</b> Финал: '+(S.camp.end==='legend'?'«Легенда города»':S.camp.end==='run'?'«Билет в один конец»':'«Тихая жизнь»')+'</p>';
+ if(S.camp.ch>=CHAPTERS.length){
+  h+='<p class="small">Все главы прочитаны. Финал: '+(S.camp.end==='legend'?'«Легенда города»':'«Тихая жизнь»')+'</p></div>';
+ }else{
+  var ch=CHAPTERS[S.camp.ch];
+  h+='<p><b>'+ch.t+'</b></p><p>'+ch.x+'</p>';
+  for(var i=0;i<ch.c.length;i++){
+   h+='<button class="choice" onclick="pickCh('+i+')">'+ch.c[i][0]+'</button>';
+  }
+ }
+ h+='</div>';
+ h+='<div class="panel"><h3>Прогресс</h3><p>Глава '+(S.camp.ch+1)+' из '+CHAPTERS.length+' | Репутация истории: '+S.camp.rep+'</p>';
+ h+='<div class="bar"><i style="width:'+(S.camp.ch/CHAPTERS.length*100)+'%;background:#d4af37"></i></div></div>';
+ el('tab-story').innerHTML=h;
+}
+function pickCh(i){
+ var ch=CHAPTERS[S.camp.ch];
+ var res=ch.c[i][1]();
+ if(ch.fight&&S.camp.ch===1){
+  startFight({title:ch.fight.title,hp:ch.fight.hp,str:ch.fight.str,prof:ch.fight.prof,
+   onWin:function(){S.rep+=10;S.exp+=15;S.wins++;log('Глава 2: качок у Казанского повержен');checkAch();closeFight();
+    S.camp.ch++;renderAll();nextDaySoft();},
+   onLose:function(){log('Глава 2: качок оказался крепче. Попробуешь ещё');closeFight();renderAll();}});
+  return;
+ }
+ if(ch.fight&&S.camp.ch===9){
+  toast('Сначала — бой с Кабаном','err');bossFightStory();return;
+ }
+ S.camp.ch++;
+ log('Глава '+(S.camp.ch)+': '+res);
+ renderAll();saveGame();
+}
+function bossFightStory(){
+ startFight({title:'Кабан',hp:170,str:26,prof:'kachok',boss:1,
+  onWin:function(){S.camp.boss=true;S.rep+=40;S.money+=100000;S.ach.boss=true;S.ach.story=true;S.wins++;
+   log('КАБАН ЛОЖИТСЯ. Корона почти на голове');checkAch();closeFight();S.camp.ch++;renderAll();},
+  onLose:function(){S.hp=Math.max(5,S.hp-40);log('Кабан отбил охоту');closeFight();renderAll();}});
+}
+function checkEndings(){
+ if(S.camp.run){S.camp.end='run';}
+ var e=S.camp.end||'legend';
+ var txt={
+  legend:'«Легенда города». Ты остаёшься в Питере и правишь им. Дети на Гражданке шепчут твою кличку, старики вспоминают, как было честнее при тебе.',
+  run:'«Билет в один конец». Ты уходишь с вокзала тем же путём, что пришёл. Питер остаётся за спиной, и это твой лучший трюк.',
+  quiet:'«Тихая жизнь». Ты уходишь на дно: дача в Репино, рыбалка, тишина. Кое-кто из бригады зовёт это предательством — но не ты.'};
+ openModal('<h2>ФИНАЛ</h2><p>'+txt[e]+'</p><button class="btn btn-gold" onclick="closeModal()">Продолжить играть</button>');
+ S.camp.done=true;S.ach.story=true;checkAch();saveGame();
+}
+// ---------- ДЕНЬ И СОБЫТИЯ ----------
+function nextDaySoft(){
+ renderAll();saveGame();
+}
+function nextDay(){
+ el('dayBtn').disabled=true;
+ setTimeout(function(){el('dayBtn').disabled=false;},300);
+ S.day++;
+ // доходы
+ var inc=bizInc()+tribute();
+ for(var i=0;i<S.cars.length;i++)inc+=S.cars[i].inc;
+ if(S.staff.farcov)inc+=rnd(200,600);
+ S.money+=inc;
+ // издержки
+ var out=crewSal()+carUp();
+ S.money-=out;
+ // износ тачек
+ for(var j=0;j<S.cars.length;j++)S.cars[j].w=Math.min(100,S.cars[j].w+rnd(3,8));
+ // вклад и кредит
+ S.bank=Math.round(S.bank*1.015);
+ if(S.loan>0)S.loan=Math.round(S.loan*1.03);
+ // реген
+ S.hp=Math.min(S.maxHp,S.hp+8);
+ // розыск тает
+ S.wanted=Math.max(0,S.wanted-2);
+ // раненые
+ for(var c2=0;c2<S.crew.length;c2++)if(S.crew[c2].wound>0)S.crew[c2].wound--;
+ // курс доллара
+ S.usd=Math.max(40,Math.min(200,S.usd*(1+(Math.random()-0.5)*0.08)));
+ // погода
+ var ws=['Ясно','Ясно','Дождь','Гроза','Снег','Гололёд'];
+ S.weather=ws[rnd(0,ws.length-1)];
+ if(S.day>90)S.season='Весна';if(S.day>180)S.season='Лето';if(S.day>270)S.season='Осень';if(S.day>360)S.season='Зима';
+ // дань снова доступна
+ for(var k in S.dis)S.dis[k].collect=false;
+ // события
+ dailyEvents();
+ // кредитные вышибалы
+ if(S.loan>60000&&chance(50)){
+  var sh=Math.round(S.money*0.3);S.money-=sh;
+  log('Вышибалы «Ростбанка» забрали '+fmt(sh)+' руб по процентам');
+  toast('Вышибалы! -'+fmt(sh)+' руб','err');
+  if(chance(50)&&F.on===false){
+   startFight({title:'Вышибала',hp:60,str:12,prof:'kachok',
+    onWin:function(){S.loan=Math.round(S.loan*0.7);log('Отбил вышибалу, долг подешевел');closeFight();renderAll();},
+    onLose:function(){S.hp=Math.max(5,S.hp-20);closeFight();renderAll();}});
+  }
+ }
+ // тюрьма
+ if(S.wanted>=100){prison();}
+ checkAch();
+ renderAll();saveGame();
+}
+function dailyEvents(){
+ // облава
+ if(S.wanted>30&&chance(35)){
+  var bribe=Math.round(2000+S.wanted*80);
+  openModal('<h2>Облава!</h2><p>Менты у подъезда. Откупиться за '+fmt(bribe)+' или уходить через коллектор (шанс '+(40+S.gym.agi)+'%)?</p>'+
+  '<button class="choice" onclick="raidPay('+bribe+')">Откупиться ('+fmt(bribe)+')</button>'+
+  '<button class="choice" onclick="raidRun()">Уходить через коллектор</button>');
+  return;
+ }
+ // наезд на бизнес
+ if(S.biz.length&&chance(25)){
+  var cl=CLANS[rnd(0,2)];
+  if(!S.clans[cl.id].peace){
+   openModal('<h2>Наезд от «'+cl.n+'»</h2><p>Хотят откупа с «'+S.biz[rnd(0,S.biz.length-1)].n+'». Заплатить 3000 или драться?</p>'+
+   '<button class="choice" onclick="bizRaidPay()">Заплатить 3000</button><button class="choice" onclick="bizRaidFight(\''+cl.id+'\')">Драться</button>');
+   return;
+  }
+ }
+ // день рождения смотрящего
+ if(countOwn()>0&&chance(12)){
+  openModal('<h2>День рождения смотрящего</h2><p>Один из твоих смотрящих празднует. Конверт 500 поднимет лояльность всех твоих районов, игнор — опустит.</p>'+
+  '<button class="choice" onclick="birthdayPay()">Конверт (500)</button><button class="choice" onclick="birthdayNo()">Игнорировать</button>');
+  return;
+ }
+ // налоговая
+ if(S.ip&&chance(15)){
+  openModal('<h2>Налоговая проверка</h2><p>ИП «Питермоторс» вызывает на сверку. Заплатить штраф 4000 или подсовывать фиктивные бумаги?</p>'+
+  '<button class="choice" onclick="taxPay()">Штраф (4000)</button><button class="choice" onclick="taxFake()">Бумажки</button>');
+  return;
+ }
+ // Микаэл
+ if(S.money>3000&&chance(10)){
+  var steal=Math.round(S.money*0.08);
+  openModal('<h2>Микаэл-кидала</h2><p>Он сгрёб из общака '+fmt(steal)+' и петляет по Дворцовой. Догонять?</p>'+
+  '<button class="choice" onclick="mikaelChase('+steal+')">Догнать</button><button class="choice" onclick="mikaelLet()">Отпустить</button>');
+  return;
+ }
+ // гроза — погода уже выставлена
+ if(S.weather==='Гроза')toast('Гроза над городом — бизнесы простаивают полдня','err');
+ // инфор: шепнёт завтра
+ S.rumor='—';
+}
+function raidPay(b){if(S.money<b){closeModal();toast('Нет денег на откуп — уходи!','err');raidRun();return;}S.money-=b;S.wanted=Math.max(0,S.wanted-25);log('Откупился от облавы: -'+fmt(b));closeModal();renderAll();}
+function raidRun(){
+ if(chance(40+S.gym.agi)){S.wanted=Math.max(0,S.wanted-10);log('Ушёл через коллектор');toast('Ушёл!');closeModal();renderAll();return;}
+ S.wanted=Math.min(100,S.wanted+10);log('Сбили с ног у коллектора. Розыск +10');closeModal();
+ if(!S.stash&&S.money>0){var conf=Math.round(S.money*0.5);S.money-=conf;toast('Конфисковали '+fmt(conf),'err');log('Конфискация: -'+fmt(conf));}
+ renderAll();
+}
+function bizRaidPay(){if(S.money<3000){raidFight('mal');return;}S.money-=3000;log('Заплатил наездникам 3000');closeModal();renderAll();}
+function bizRaidFight(id){
+ var cl=null;for(var i=0;i<CLANS.length;i++)if(CLANS[i].id===id)cl=CLANS[i];
+ closeModal();
+ startFight({title:'Налетчик «'+cl.n+'»',hp:70,str:13,prof:'shustrik',
+  onWin:function(){S.rep+=8;S.clans[id].anger+=10;log('Отбил наезд «'+cl.n+'»');closeFight();renderAll();},
+  onLose:function(){if(S.biz.length){var lost=S.biz.splice(rnd(0,S.biz.length-1),1)[0];log('«'+cl.n+'» забрал «'+lost.n+'»');toast('Забрали бизнес: '+lost.n,'err');}closeFight();renderAll();}});
+}
+function birthdayPay(){if(S.money<500){toast('Не хватает','err');closeModal();return;}S.money-=500;
+ for(var k in S.dis)if(S.dis[k].own)S.dis[k].loy=Math.min(100,S.dis[k].loy+5);
+ log('Конверт на день рождения: лояльность +5');closeModal();renderAll();}
+function birthdayNo(){for(var k2 in S.dis)if(S.dis[k2].own)S.dis[k2].loy=Math.max(0,S.dis[k2].loy-4);log('Забыл день рождения смотрящего. Лояльность -4');closeModal();renderAll();}
+function taxPay(){if(S.money<4000){toast('Не хватает','err');return;}S.money-=4000;log('Штраф заплачен');closeModal();renderAll();}
+function taxFake(){if(chance(60)){log('Прокатил бумажки. Проверка сошла на нет');toast('Прокатило!');}else{S.money=Math.max(0,S.money-8000);log('Бумажки раскусили: штраф 8000');toast('Попался: -8000','err');}closeModal();renderAll();}
+function mikaelChase(st){if(chance(50+S.gym.agi)){S.money+=0;log('Догнал Микаэла у Синего моста. Деньги вернул');toast('Деньги вернул!');}
+ else{S.money-=st;log('Микаэл ушёл с '+fmt(st));toast('Ушёл, гад','err');}closeModal();renderAll();}
+function mikaelLet(){log('Решил не связываться с Микаэлом');closeModal();renderAll();}
+function prison(){
+ openModal('<h2>Кресты</h2><p>Розыск 100%. Менты уже собирают на тебя дело. Варианты: телефонный звонок (потерять ствол), откуп 25% общака или отсидка 4 дня.</p>'+
+ '<button class="choice" onclick="prCall()">Телефонный звонок</button><button class="choice" onclick="prBribe()">Откупиться (25% общака)</button><button class="choice" onclick="prJail()">Сидеть 4 дня</button>');
+}
+function prCall(){if(S.weapons.length>0){S.weapons.splice(rnd(0,S.weapons.length-1),1);}
+ S.wanted=Math.max(0,S.wanted-60);log('Звонок сверху спас. Ствол изъяли');closeModal();renderAll();}
+function prBribe(){var b=Math.round(S.money*0.25);S.money-=b;S.wanted=Math.max(0,S.wanted-70);log('Откуп в Крестах: -'+fmt(b));closeModal();renderAll();}
+function prJail(){for(var d=0;d<4;d++){S.day++;S.money=Math.max(0,S.money-crewSal());}
+ S.wanted=Math.max(0,S.wanted-50);S.hp=Math.max(20,S.hp);log('Отсидел 4 дня в Крестах. Воля!');closeModal();renderAll();}
+// ---------- КЛИКИ ШТАБА ----------
+function hireCrew(){if(S.money<3000){toast('Не хватает','err');return;}if(S.crew.length>=6){toast('Бригада полная','err');return;}
+ S.money-=3000;S.crew.push({n:crewName(),str:rnd(5,15),prof:['kachok','shustrik','botan'][rnd(0,2)],vet:false,wound:0});
+ log('В бригаду взял нового пацана');renderAll();}
+function fireCrew(i){S.crew.splice(i,1);log('Пацан ушёл в окошко');renderAll();}
+function trainCrew(){if(S.money<2000){toast('Не хватает','err');return;}if(!S.crew.length){toast('Некого тренировать','err');return;}
+ S.money-=2000;for(var i=0;i<S.crew.length;i++)if(chance(60))S.crew[i].str+=1;log('Тренировка в подвале на Обводном');renderAll();}
+function buyStash(){if(S.money<12000){toast('Не хватает','err');return;}S.money-=12000;S.stash=true;log('Снял тайник в Гутуевском');renderAll();}
+function doGym(){if(S.gymUsed){toast('Сегодня уже качался','err');return;}
+ var k=['str','agi','sta'][rnd(0,2)];S.gym[k]++;S.gymUsed=true;S.exp+=3;
+ var nm={str:'сила',agi:'ловкость',sta:'выносливость'}[k];
+ log('Качалка: +1 '+nm);toast('+1 '+nm);renderAll();}
+function doShoot(){if(S.money<400){toast('Не хватает','err');return;}if(S.shoot>=10){toast('Мастер и так','err');return;}
+ S.money-=400;S.shoot++;S.exp+=2;log('Тир: стрельба '+S.shoot+'/10');checkAch();renderAll();}
+function learnSkill(s){var p={uppercut:1000,dbl:1500,triple:2500}[s];
+ if(S.money<p){toast('Не хватает','err');return;}S.money-=p;S.skills[s]=true;log('Тренер научил приёму');renderAll();}
+function buyStaff(k){for(var i=0;i<STAFF.length;i++){var st=STAFF[i];if(st.k===k){
+ if(S.money<st.p){toast('Не хватает','err');return;}S.money-=st.p;S.staff[k]=true;
+ if(k==='prok'){log('Прокурор в деле. Иногда жадничает');}
+ else log(st.n+' теперь с тобой');
+ if(k==='dog'){S.ach.rex=true;checkAch();}
+ break;}}renderAll();}
+function doBanya(){if(S.banyaUsed){toast('Сегодня уже парился','err');return;}if(S.money<300){toast('Не хватает','err');return;}
+ S.money-=300;S.banyaUsed=true;S.hp=Math.min(S.maxHp,S.hp+25);log('Баня «В Озерках»: пар даёт силу, +25 здоровья');toast('+25 здоровья');renderAll();}
+function doTaxi(){if(S.taxiUsed){toast('Сегодня уже работал','err');return;}var g=rnd(100,300);S.money+=g;S.taxiUsed=true;log('Смена в такси: +'+fmt(g)+' руб');toast('+'+fmt(g)+' руб');renderAll();}
+function doGluhar(){if(S.gluharUsed){toast('Сегодня уже следил','err');return;}S.gluharUsed=true;S.wanted=Math.max(0,S.wanted-10);log('Глухарь: розыск -10');renderAll();}
+function rinkFight(){
+ if(S.money<500){toast('Не хватает на вход','err');return;}S.money-=500;
+ startFight({title:'Боец Обводного',hp:65+rnd(0,20),str:11+S.rep*0.05,prof:'kachok',
+  onWin:function(){var prize=rnd(1500,4500);S.money+=prize;S.rep+=6;S.wins++;S.exp+=12;
+   log('Ринг: победа! Приз '+fmt(prize));checkAch();closeFight();renderAll();},
+  onLose:function(){S.hp=Math.max(5,S.hp-30);log('На ринге тебя положили');closeFight();renderAll();}});
+}
+function buyPeace(id){if(S.money<10000){toast('Не хватает','err');return;}S.money-=10000;S.clans[id].peace=true;log('Купил мир с кланом');renderAll();}
+function breakPeace(id){S.clans[id].peace=false;S.clans[id].anger+=20;log('Разорвал мир с кланом');renderAll();}
+// ---------- ДОСТИЖЕНИЯ ----------
+function checkAch(){
+ for(var i=0;i<ACH.length;i++){var a=ACH[i];if(S.ach[a.id])continue;var ok=false;
+  if(a.id==='first'&&S.money>=5000)ok=true;
+  if(a.id==='rich'&&S.money>=1000000)ok=true;
+  if(a.id==='polgor'&&countOwn()>=4)ok=true;
+  if(a.id==='vseg'&&countOwn()>=8)ok=true;
+  if(a.id==='rex'&&S.staff.dog)ok=true;
+  if(a.id==='gun'&&S.weapons.length>0)ok=true;
+  if(a.id==='car'&&S.cars.length>0)ok=true;
+  if(a.id==='biz'&&S.biz.length>0)ok=true;
+  if(a.id==='shoot'&&S.shoot>=5)ok=true;
+  if(a.id==='val'&&S.usdHold===0&&S.valProfit>=10000)ok=true;
+  if(a.id==='jack'&&S.ach.jack)ok=true;
+  if(a.id==='five'&&S.wins>=5)ok=true;
+  if(a.id==='dacha'&&S.dacha)ok=true;
+  if(a.id==='chizh'&&S.eggs.chizh)ok=true;
+  if(ok){S.ach[a.id]=true;S.rep+=a.r;toast('🏆 Достижение: '+a.n+' (+'+a.r+')');log('Достижение: '+a.n);}
+ }
+}
+function resetAll(){if(confirm('Сотрать всё?')){localStorage.removeItem('opg7');location.reload();}}
+// ---------- РЕНДЕР ВСЕГО ----------
+function renderAll(){
+ chips();renderProfile();renderCrew();renderCrime();renderGuns();renderGarage();renderBiz();renderCasino();renderCity();renderStory();renderSet();
+ var act=document.querySelector('.tab.act');
+ if(act&&act.id==='tab-map')drawMap();
+}
+function renderSet(){
+ var h='<div class="panel"><h3>Настройки</h3>';
+ h+='<div class="row"><div><span class="nm">Звук</span><div class="sub">'+(S.sound?'включён':'выключен')+'</div></div><button class="btn" onclick="S.sound=!S.sound;renderAll()">Переключить</button></div>';
+ h+='<div class="row"><div><span class="nm">Сохранение</span><div class="sub">Автосохранение включено</div></div><div><button class="btn" onclick="exportSave()">Экспорт</button> <button class="btn" onclick="importSave()">Импорт</button></div></div>';
+ h+='<div class="row"><div><span class="nm">Начать заново</span><div class="sub">Сотрёт всё</div></div><button class="btn btn-red" onclick="resetAll()">Сброс</button></div>';
+ h+='<div class="panel"><h3>Управление в бою</h3><p class="small">A — удар, D — нога, S — блок, W — уйти, Q — апперкот, F — двойка, J — серия. Цифры 1–0 — вкладки.</p></div>';
+ el('tab-set').innerHTML=h;
+}
+// ---------- СТАРТ ----------
+window.addEventListener('error',function(e){console.error('ERR:',e.message);});
+document.getElementById('dayBtn').addEventListener('click',function(){});
+function init(){
+ buildNav();
+ var cv=el('mapCanvas');
+ cv.addEventListener('mousedown',mapDown);
+ cv.addEventListener('mousemove',mapMove);
+ window.addEventListener('mouseup',mapUp);
+ cv.addEventListener('touchstart',mapDown);
+ cv.addEventListener('touchmove',mapMove);
+ window.addEventListener('touchend',mapUp);
+ cv.addEventListener('wheel',mapWheel);
+ cv.addEventListener('click',mapClick);
+ loadGame();
+ checkAch();
+ renderAll();
+ if(S.day===1&&!S.log.length){
+  log('День 1: сошёл с поезда на Московском вокзал. В кармане 500 руб.');
+  openModal('<h2>Питер, 90-е</h2><p>Московский вокзал. Мокрый снег, объявления «сниму комнату», запах солярки. Ты здесь, чтобы держать город.</p><p>Начни с вкладки «Дела», подкопи на ствол и пацана. Карта — вкладка «Карта»: там и районы, и пасхалки города.</p><button class="btn btn-gold" onclick="closeModal()">Погнали</button>');
+ }
+ saveGame();
+}
+init();
+
+</script>
+</body>
+</html>
